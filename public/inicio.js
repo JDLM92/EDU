@@ -51,7 +51,7 @@ function guionPrivado(clave,activo){
  }
 }
 async function autorizar(clave){
- const r=await fetch('/api/sala?vista=herramientas',{headers:{'X-Jorge':clave},cache:'no-store',signal:AbortSignal.timeout(13000)})
+ const r=await fetch('/api/sala?vista=herramientas',{headers:{'X-Jorge':clave},cache:'no-store',signal:AbortSignal.timeout(25000)})
  if(r.status===425)return entrar('Abre tu archivo privado para activar la sala por primera vez.')
  if(r.status===401)return entrar('Revisa la clave de la sala.')
  if(r.status===503)return entrar('Revisa que Vercel Blob esté conectado con acceso privado y que la versión publicada incluya esa conexión.')
@@ -61,6 +61,7 @@ async function autorizar(clave){
  const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}))
  try{
   const {iniciar}=await import(url)
+  mensaje('Abriendo la sala…','Acceso confirmado. Estamos cargando el guion y el paso actual.')
   iniciar(clave,acceso)
   guionPrivado(clave,revisionActiva)
  }finally{URL.revokeObjectURL(url)}

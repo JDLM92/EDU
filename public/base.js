@@ -47,7 +47,9 @@ export function sync(view,ondata,onerror,getKey=()=>'',blocked=()=>false){
   try{
    const headers=tag?{'If-None-Match':tag}:{}
    if(getKey())headers['X-Jorge']=getKey();else headers['X-Grupo']=grupo
-   const res=await fetch('/api/sala?vista='+view,{headers,cache:'no-store',signal:AbortSignal.timeout(5500)})
+   // El primer estado privado incluye el guion entero. El límite abarca también la descarga.
+   const limite=view==='jorge'&&(!tag||prior===false)?25000:5500
+   const res=await fetch('/api/sala?vista='+view,{headers,cache:'no-store',signal:AbortSignal.timeout(limite)})
    if(res.status===304){if(prior===false){tag='';prior=true}return}
    if(!res.ok)throw Object.assign(new Error('Sin acceso'),{status:res.status})
    const data=await res.json()
@@ -59,11 +61,14 @@ export function sync(view,ondata,onerror,getKey=()=>'',blocked=()=>false){
     if(Number.isSafeInteger(data.version))versionRecibida=data.version
     tag=res.headers.get('ETag');prior=true
    }
-  }catch(err){if(prior!==false||err.status===401)onerror(err);prior=false}
+  }catch(err){
+   if(prior!==false||err.status===401||(view==='jorge'&&versionRecibida<0))onerror(err)
+   prior=false
+  }
   finally{busy=false;if(again){again=false;read()}}
  }
  canal?.addEventListener('message',ev=>{if(ev.data==='consultar'){if(busy)again=true;else read()}})
  read();setInterval(read,1900);window.addEventListener('online',read)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)read()})
- return ()=>{tag='';read()}
+ return ()=>{tag='';if(busy)again=true;else read()}
 }
