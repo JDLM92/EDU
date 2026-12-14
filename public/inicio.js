@@ -15,11 +15,11 @@ function guionPrivado(clave,activo){
  panel.className='frame avisoGuion'
  app.before(panel)
  if(activo){
-  panel.innerHTML='<span id="guionActivo" role="status">Guion actualizado</span><button type="button" aria-label="Cerrar aviso">×</button>'
+  panel.innerHTML='<span id="guionActivo" role="status">Guion actualizado · Gemini Enterprise</span><button type="button" aria-label="Cerrar aviso">×</button>'
   panel.querySelector('button').onclick=()=>panel.remove()
   return
  }
- panel.innerHTML='<button type="button" class="outline">Actualizar guion privado</button><input hidden type="file" id="archivoGuion" accept=".json,application/json"><span role="status">Selecciona Jorge_Actualizar_Guion.json para conservar el avance de la sala.</span>'
+ panel.innerHTML='<button type="button" class="outline">Actualizar guion privado</button><input hidden type="file" id="archivoGuion" accept=".json,application/json"><span role="status">Selecciona Jorge_Actualizar_Gemini.json para activar Gemini Enterprise en las tres vistas sin cambiar de paso.</span>'
  const boton=panel.querySelector('button'),campo=panel.querySelector('input'),aviso=panel.querySelector('span')
  boton.onclick=()=>campo.click()
  campo.onchange=async()=>{
@@ -38,7 +38,7 @@ function guionPrivado(clave,activo){
    try{sessionStorage.setItem('sala.privada',clave)}catch{}
    location.reload()
   }catch(e){
-   aviso.textContent=e.name==='TimeoutError'||e instanceof TypeError?'Revisa la conexión y vuelve a intentarlo.':'Selecciona Jorge_Actualizar_Guion.json. Conserva tu archivo de acceso por separado.'
+   aviso.textContent=e.name==='TimeoutError'||e instanceof TypeError?'Revisa la conexión y vuelve a intentarlo.':'Selecciona Jorge_Actualizar_Gemini.json. Conserva tu archivo de acceso por separado.'
   }finally{boton.disabled=false}
  }
 }

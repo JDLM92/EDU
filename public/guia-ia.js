@@ -25,7 +25,7 @@ export function abrirGuia(temas,primera){
   </div>
  </details>`).join('')
  modal('IA desde cero',`<div class="guia-ia"><div class="eyebrow">F1 · Lectura opcional</div>
-  <p>Puedes seguir la demostración sin cuenta. Para ver cómo se escribe y se revisa un mensaje, abre «Mi primera conversación».</p>
+  <p>Usamos Gemini Enterprise con la cuenta de la UDEM. Para ver un ejemplo sin salir del taller, abre «Mi primera conversación».</p>
   ${items}</div>
   <div class="sticky actions">${btn('backfield','Volver a mi campo','CornerUpLeft','dark')}${btn('resources','Recursos','BookOpen','soft small')}</div>`,'wide recorrido')
  const first=panel.querySelector('.tema-ia[open] summary')

@@ -104,6 +104,13 @@ function fila(uid, f) {
 }
 
 export function practica(s) {
+ if(s?.etiquetaPractica&&s.presentacion==='practica'){
+   const clave=s.uid+'-revision'
+   const valor=book.elecciones[clave]||''
+   return '<section class="practica control-correo" aria-label="Práctica privada"><label for="controlCorreo">'+esc(s.etiquetaPractica)+'</label><p>'+esc(s.individual)+'</p>'+
+    '<textarea id="controlCorreo" rows="3" data-practica="'+esc(clave)+'" placeholder="'+esc(s.inicioPractica)+'">'+esc(valor)+'</textarea>'+
+    '<div class="saveRow"><span data-save="'+esc(clave)+'">'+status(clave)+'</span><span>'+icon('LockKeyhole',14)+' Privado</span></div></section>'
+ }
  if(s && Object.hasOwn(vinculadas,s.uid))return vinculada(s.uid,vinculadas[s.uid])
  if(!s || s.opciones || s.nota || s.escribe || s.consulta) return ''
  const uid=s.uid
@@ -148,7 +155,7 @@ document.addEventListener('input', e=>{
    }
    return
  }
- if(!el.matches?.('.practica input[data-practica]'))return
+ if(!el.matches?.('.practica [data-practica]'))return
  const key=el.dataset.practica
  if(el.type==='radio'&&!el.checked)return
  if(el.value==='')delete book.elecciones[key]

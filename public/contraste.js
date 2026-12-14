@@ -58,7 +58,7 @@ export function matriz(){
  const tabla=document.createElement('details')
  tabla.className='support matrix'
  tabla.dataset.ficha='F2'
- tabla.innerHTML='<summary>Tabla de contraste</summary><p>La tabla y tu apunte de F2 se actualizan juntos. Puedes seguir escribiendo fuera de las filas. En ubicación, indica el pasaje o la sección que leíste.</p>'+
+ tabla.innerHTML='<summary>Tabla de contraste · Opcional</summary><p>Una línea en F2 basta. Si te sirve comparar las fuentes lado a lado, usa aquí solo las filas que necesites. Se guardan en el mismo apunte.</p>'+
    '<table aria-label="Comparación de fuentes"><thead><tr><th scope="col">Dato</th><th scope="col">NBER</th><th scope="col">QJE</th></tr></thead><tbody>'+
    campos.map(c=>'<tr><th scope="row">'+esc(c)+'</th>'+documentos.map(d=>{
     const k=esc(d+' · '+c)

@@ -40,7 +40,7 @@ let canal
 try{canal=new BroadcastChannel('udem.sala.actualizar')}catch{}
 export function avisar(){canal?.postMessage('consultar')}
 export function sync(view,ondata,onerror,getKey=()=>'',blocked=()=>false){
- let busy=false,again=false,tag='',prior
+ let busy=false,again=false,tag='',prior,versionRecibida=-1
  async function read(){
   if(busy||blocked())return
   busy=true
@@ -51,7 +51,14 @@ export function sync(view,ondata,onerror,getKey=()=>'',blocked=()=>false){
    if(res.status===304){if(prior===false){tag='';prior=true}return}
    if(!res.ok)throw Object.assign(new Error('Sin acceso'),{status:res.status})
    const data=await res.json()
-   if(!blocked()){ondata(data);tag=res.headers.get('ETag');prior=true}
+   // Otra instancia puede conservar una lectura anterior. Incluso al regresar
+   // a un paso, una orden real de Jorge siempre aumenta la versión de sala.
+   if(data.version<versionRecibida)return
+   if(!blocked()){
+    ondata(data)
+    if(Number.isSafeInteger(data.version))versionRecibida=data.version
+    tag=res.headers.get('ETag');prior=true
+   }
   }catch(err){if(prior!==false||err.status===401)onerror(err);prior=false}
   finally{busy=false;if(again){again=false;read()}}
  }

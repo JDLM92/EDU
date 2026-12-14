@@ -1,4 +1,4 @@
-import {esc,btn,icon,modal,toast,$,close} from './base.js'
+import {esc,btn,icon,modal,toast,$,close,panel} from './base.js'
 export const keys='B1.intuicion B1.decision B1.camino B1.fuente B1.verifica B1.vesta B1.primera B1.supuesto B2.bucle B2.senal B2.rival B2.futuro1 B2.futuro2 B2.ambos B2.retroceso B2.ensayo B3.encargo B3.suficiente B3.incompleto B3.distinto B3.final B3.clase B3.uso'.split(' ')
 const localKey='futuros.udem.2026.copia.1'
 function empty(){
@@ -37,8 +37,10 @@ export function labels(rows){
  for(const s of rows)if(s.escribe&&keys.includes(s.escribe))book.titulos[s.escribe]=s.pregunta
  initialized=true
 }
-export function status(){
+const sinRespuesta=campo=>campo==='L2.06/1.1-revision'?!book.elecciones[campo]?.trim():(campo==='B1.intuicion'||campo==='B1.decision')&&!book.campos[campo]?.trim()
+export function status(campo){
  const err=saved==='Sin guardar'
+ if(!err&&sinRespuesta(campo))return '<span class="save">Sin respuesta</span>'
  return `<span class="save ${err?'error':''}">${icon(err?'CloudOff':'CheckCheck',17)} ${esc(saved||'Solo en este navegador')}</span>${err?btn('rescate','Rescatar texto','Download','outline small'):''}`
 }
 function warning(){
@@ -49,15 +51,17 @@ function warning(){
 function originalButton(){
  return problem?btn('original','Descargar original local','Download','small outline'):''
 }
+let campoActual
 function repaint(){
- document.querySelectorAll('[data-save]').forEach(x=>x.innerHTML=status())
+ document.querySelectorAll('[data-save]').forEach(x=>x.innerHTML=status(x.dataset.save))
  const warn=$('#warn')
  if(warn){
   warn.hidden=saved!=='Sin guardar'
   if(!warn.hidden)warn.innerHTML='Sin guardar. '+warning()+' '+originalButton()+btn('rescate','Rescatar texto','Download','small outline')+btn('export','Exportar copia editable','','small outline')
  }
  const live=$('#estadoBitacora')
- const message=saved==='Sin guardar'?'Sin guardar. '+warning():saved
+ const campo=panel.open?document.activeElement?.dataset.key:campoActual
+ const message=saved==='Sin guardar'?'Sin guardar. '+warning():sinRespuesta(campo)?'Sin respuesta':saved
  if(live&&live.textContent!==message)live.textContent=message
 }
 function failed(){
@@ -100,15 +104,16 @@ export function save(edit=true){
  }catch{failed()}
 }
 export function remember(s){
+ campoActual=s.etiquetaPractica?s.uid+'-revision':s.escribe
  if(book.ubicacion!==s.uid){book.ubicacion=s.uid;book.foco='';book.scroll=0}
  save(false)
 }
-export function inputField(k,note=false,id=''){
+export function inputField(k,note=false,id='',inicio=''){
  const question=note?'Mi apunte en '+k:book.titulos[k]
  if(!question)return ''
  const val=(note?book.notas:book.campos)[k]||''
  return `<div class="editor"><label for="resp${id}">${esc(question)}</label>
- <textarea id="resp${id}" rows="${note?3:5}" spellcheck="true" data-key="${esc(k)}" data-note="${note?1:0}" placeholder="${note?'Anota tu primera lectura…':'Escribe aquí con tus palabras…'}">${esc(val)}</textarea><div class="saveRow"><span data-save>${status()}</span><span>${icon('LockKeyhole',14)} Privado</span></div></div>`
+ <textarea id="resp${id}" rows="${note?3:5}" spellcheck="true" data-key="${esc(k)}" data-note="${note?1:0}" placeholder="${esc(inicio||(note?'Anota tu primera lectura…':'Escribe aquí con tus palabras…'))}">${esc(val)}</textarea><div class="saveRow"><span data-save="${esc(k)}">${status(k)}</span><span>${icon('LockKeyhole',14)} Privado</span></div></div>`
 }
 export function printOutput(){
  const parts=keys.filter(k=>book.titulos[k]||book.campos[k]).map(k=>[book.titulos[k]||k,book.campos[k]||'—'])

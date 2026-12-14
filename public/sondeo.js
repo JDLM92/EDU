@@ -5,7 +5,6 @@ import { esc, btn, avisar } from './base.js'
 // Las elecciones pertenecen a la bitácora personal. El comprobante vive aparte
 // para que el archivo exportado nunca lleve la clave del dispositivo.
 const clave = 'udem.sondeo.v1'
-const uso = 'L1.04:uso'
 const preferencia = 'L1.04:preferencia'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 let sala, tareas, envio, aviso = ''
@@ -74,21 +73,12 @@ export function sondeo(s, room) {
   if (sala?.sondeoId !== room.sondeoId) aviso = ''
   sala = room
   tareas = s.detalle.split('\n').map(t => t.trim())
-  const usos = (book.elecciones[uso] || '').split(',')
   const e = estado()
   return `<div class="sondeo" data-sondeo>
-    ${btn('sondeo-ir',abierta()&&!room.pausa?'Ir a la votación':'Ver el estado de la votación','ChevronDown','outline small sondeo-ir')}
-    <fieldset class="sondeo-uso" aria-describedby="sondeo-privado">
-      <legend>¿En cuáles ya usaste IA?</legend>
-      <p id="sondeo-privado">Marca las que quieras. Tus respuestas quedan en tu bitácora privada y no se envían.</p>
-      <div class="sondeo-lista">${[...tareas,'Todavía ninguna'].map((t, i) =>
-        `<label><input type="checkbox" value="${i}" ${usos.includes('5') ? (i === 5 ? 'checked' : '') : (usos.includes(String(i)) ? 'checked' : '')}><span>${esc(t)}</span></label>`
-      ).join('')}</div>
-    </fieldset>
     <section class="sondeo-voto" aria-labelledby="sondeo-pregunta">
       <div class="eyebrow">Voto voluntario</div>
-      <h2 id="sondeo-pregunta" tabindex="-1"><label for="sondeo-tarea">¿Cuál quieres ver paso a paso?</label></h2>
-      <p id="sondeo-envio">Al pulsar «Enviar voto» se envía tu elección sin tu nombre. Jorge ve solo los totales.</p>
+      <h2 id="sondeo-pregunta" tabindex="-1"><label for="sondeo-tarea">${esc(s.proyeccion)}</label></h2>
+      <p id="sondeo-envio">Jorge solo ve los totales.</p>
       <div class="sondeo-accion">
         <select id="sondeo-tarea" aria-describedby="sondeo-envio sondeo-respuesta" ${e.bloqueo ? 'disabled' : ''}>
           <option value="">Elige una tarea</option>
@@ -105,15 +95,7 @@ document.addEventListener('change', ev => {
   const el = ev.target
   const panel = el.closest('[data-sondeo]')
   if (!panel) return
-  if (el.type === 'checkbox') {
-    const casillas = [...panel.querySelectorAll('input[type="checkbox"]')]
-    if (el.checked) {
-      for (const otra of casillas) {
-        if (otra !== el && (otra.value === '5' || el.value === '5')) otra.checked = false
-      }
-    }
-    book.elecciones[uso] = casillas.filter(c => c.checked).map(c => c.value).join(',')
-  } else if (el.id === 'sondeo-tarea') {
+  if (el.id === 'sondeo-tarea') {
     book.elecciones[preferencia] = el.value
     aviso = ''
   } else return
@@ -171,11 +153,6 @@ async function votar() {
 }
 
 document.addEventListener('click', ev => {
-  if (ev.target.closest('[data-sondeo] [data-act="sondeo-ir"]')) {
-    document.querySelector('.sondeo-voto')?.scrollIntoView({block:'center'})
-    const destino = document.querySelector('#sondeo-tarea:enabled') || document.querySelector('#sondeo-pregunta')
-    destino?.focus({preventScroll:true})
-  }
   if (ev.target.closest('[data-sondeo] [data-act="sondeo-enviar"]')) votar()
 })
 

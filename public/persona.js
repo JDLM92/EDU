@@ -37,14 +37,35 @@ function start(){
   requestAnimationFrame(()=>{window.scrollTo(0,scroll);if(focus)focusField(focus);restoring=false})
  }
 }
+// Enfocar al recuperar la bitácora, seleccionar para copiar o usar un modelo
+// no equivale a estar redactando. Protege la escritura real hasta salir del campo.
+const editable='textarea:not([readonly]),input[type="text"]'
+let escribiendo=null,componiendo=null
+app.addEventListener('input',e=>{
+ if(e.isTrusted&&e.target.matches(editable))escribiendo=e.target
+})
+app.addEventListener('compositionstart',e=>{
+ if(e.target.matches(editable))componiendo=e.target
+})
+app.addEventListener('compositionend',()=>{componiendo=null})
+app.addEventListener('focusin',e=>{
+ if(room&&step&&(off||!follow)&&e.target.matches(editable))banner()
+})
+app.addEventListener('focusout',e=>{
+ if(document.activeElement===e.target)return
+ if(componiendo===e.target)componiendo=null
+ if(escribiendo===e.target&&saved!=='Sin guardar')escribiendo=null
+})
 function receive(next){
  if(next.bienvenida){
   clearTimeout(t);encuadrar(null);close();room=null;step=null;follow=true;off=false
   app.innerHTML=`<section class="standalone sala-espera">${brand}
     <div class="eyebrow">Escuela de Negocios · UDEM</div>
     <h1>Te damos la bienvenida</h1>
-    <p>Sigue la bienvenida en Zoom. Si escuchas a Jorge, puedes dejar una reacción o escribir «Se escucha» en el chat de Zoom. Puedes mantener la cámara apagada y el micrófono silenciado.</p>
-    <p>La primera lectura aparecerá aquí cuando Jorge la comparta. Para hablar, levanta la mano en Zoom. Cuando Jorge te dé la palabra, activa el micrófono y vuelve a silenciarlo al terminar. También puedes pasar. Deja cerrado el asistente de IA.</p>
+    <p><b>Lunes</b> · Toma una decisión y comprueba qué evidencia la sostiene.</p>
+    <p><b>Martes</b> · Ponla a prueba en dos futuros, defiéndela y diseña una actividad para tu clase.</p>
+    <details class="extra"><summary>¿Qué revisaremos en la defensa?</summary><p>Qué verificaste, cómo cambia tu decisión bajo otras condiciones, dónde le pusiste un límite a la IA y qué harías tú. Tu bitácora es privada.</p></details>
+    <p>Sigue la bienvenida en Zoom. Las láminas aparecerán aquí. Jorge te avisará cuándo escribir y cuándo abrir Gemini Enterprise.</p>
     <span class="live" role="status"><i></i>En la sala</span></section>`
   return
  }
@@ -55,13 +76,15 @@ function receive(next){
  if(init){start();return}
  const still=rows().find(x=>x.uid===old)
  labels(rows())
- const auto=follow&&!panel.open&&!$('.trazo-panel:not([hidden])')&&!document.activeElement?.matches('textarea,input:not([type=checkbox]):not([type=radio])')
+ const editando=(componiendo&&componiendo===document.activeElement)||
+  (escribiendo&&app.contains(escribiendo)&&(escribiendo===document.activeElement||saved==='Sin guardar'))
+ const auto=follow&&!panel.open&&!$('.trazo-panel:not([hidden])')&&!editando
  // Estos dos paneles son instantáneas de los pasos publicados. El cuaderno y el rescate son personales.
  if(panel.classList.contains('recorrido')&&(recorte||(chatAbierto&&closed())))close()
  if(!still||!available(still)){
   step=live();follow=true;paint();return
  }
- if(auto&&live().uid!==old){step=live();paint();window.scrollTo(0,0);return}
+ if(auto&&(live().uid!==old||still.presentacion!==step?.presentacion)){step=live();paint();window.scrollTo(0,0);return}
  follow=live().uid===old
  step=still
  if(step.id==='L1.04'&&(paused!==room.pausa||wasOpen!==follow)){paint();return}
@@ -71,6 +94,38 @@ function receive(next){
 function banner(){
  actualizarLamina()
  const b=$('#live');if(!b)return
+ // Mantén el foco donde la persona escribe. El encabezado puede estar fuera
+ // de la pantalla, así que ofrece también el regreso al pie del recuadro.
+ const activo=document.activeElement
+ const area=app.contains(activo)&&activo.matches(editable)?activo:app.querySelector('.work :is('+editable+')')
+ const editor=area?.closest('.trazo-paso,.matrix,.practica,.editor,.query')||area?.parentElement
+ let aviso=app.querySelector('.pasoDisponible')
+ if(!editor||follow&&!off)aviso?.remove()
+ else{
+  if(!aviso){
+   aviso=document.createElement('div')
+   aviso.className='pasoDisponible'
+   aviso.setAttribute('role','status')
+  }
+  const junto=area.closest('.practica-par,.practica>.practica-campo')||(editor.matches('.query')?area:null)
+  if(junto){if(junto.nextElementSibling!==aviso)junto.after(aviso)}
+  else if(aviso.parentElement!==editor)editor.append(aviso)
+  const id=off?'offline':live().uid
+  if(aviso.dataset.uid!==id){
+   aviso.dataset.uid=id
+   aviso.innerHTML=off?'<span><b>Sin conexión.</b> Conserva esta página abierta. Puedes seguir escribiendo.</span>':
+    '<span>El grupo avanzó a <b>'+esc(live().titulo)+'</b></span>'+btn('actual','Volver al grupo','ArrowRight','primary small')
+   // Al abrirse el teclado queda menos espacio. Ajusta solo lo necesario
+   // si caben el campo entero y su aviso, sin mover el foco ni la selección.
+   if(activo===area&&!off)requestAnimationFrame(()=>{
+    if(!aviso.isConnected||aviso.dataset.uid!==id||document.activeElement!==area)return
+    const vista=window.visualViewport,arriba=vista?.offsetTop||0,abajo=arriba+(vista?.height||window.innerHeight)
+    const campo=area.getBoundingClientRect()
+    const ajuste=Math.ceil(aviso.getBoundingClientRect().bottom+8-abajo)
+    if(ajuste>0&&campo.top<abajo&&campo.top-ajuste>=arriba+4)window.scrollBy(0,ajuste)
+   })
+  }
+ }
  b.innerHTML=(off?'<span class="live offline">Sin conexión</span>':!follow?btn('actual','Volver al grupo','ArrowRight','primary small'):`<span class="live"><i></i>${room.pausa?'En pausa':'En sesión'}</span>`)
  const canal=$('.canal-aula')
  if(canal&&step.participacion){
@@ -89,9 +144,29 @@ function goto(s){
 // después de la liberación, manteniendo una sola fuente para la lámina.
 const compartidas=new Set('L1.01/1.1 L1.05/1.1 L1.05/1.2 L2.02/1.3 L2.05/1.1 L2.08/1.1 L2.10/1.1 L2.10/1.2 L2.12/1.1 L3.01/1.1 L3.02/1.2 L3.03/1.1 L3.04/1.1 L3.05/1.1 L3.06/1.2 L3.09/1.1 L3.09/1.2 L4.02/1.1 L4.03/1.1 L4.04/1.1 L4.07/1.2 L5.02/2.2 L5.03/1.3 L5.04/1.2 L5.04/2.2 L6.06/1.1 L7.06/1.1 L9.02/1.1 L9.03/1.3 M1.02/1.2 M1.04/1.2 M1.05/1.1 M2.02/1.1 M2.02/1.2 M2.03/1.1 M4a.01/1.1 M4a.02/1.1 M4a.03/1.1 M4a.05/1.1 M4a.06/1.1 M5.02/1.1 M5.03/1.2 M5.04/1.2 M5.05/1.2 M5.06/1.2 M5.07/1.3 M6.04/1.1 M8.01/2.2 M8.01/4.1 M8.06/1.1 M8.07/1.1 M8.08/1.1 M8.09/1.1'.split(' '))
 const conFuente=new Set(['L2.10/1.2','L4.03/1.1'])
-const compartida=s=>s?.proyeccion&&compartidas.has(s.uid)
+const compartida=s=>s?.proyeccion&&(s.presentacion?s.presentacion!=='trabajar':compartidas.has(s.uid))
+function cotejoFinal(){
+ return '<div class="compare">'+['B1.primera','B3.final'].map((f,j)=>'<div><h3>'+(j?'Martes':'Lunes')+'</h3><p class="pre" data-ref="'+f+'">'+esc(book.campos[f]||'Sin dictamen')+'</p></div>').join('')+'</div>'
+}
 function complementos(s){
  const voz=['turno','defensa','chat'].includes(s.canal)?canalAula(s):''
+ if(s.recordarFrase){
+  const primera=book.campos['B1.intuicion']
+  const apunte=primera.trim()?'<details class="extra"><summary>'+icon('LockKeyhole',16)+'Mi primera frase · privada'+icon('ChevronDown',16)+'</summary><p class="pre" data-ref="B1.intuicion">'+esc(primera)+'</p></details>':''
+  return '<div class="al-pie">'+apunte+voz+'</div>'
+ }
+ if(s.presentacion){
+  const ejercicio=s.presentacion==='practica'?practica(s):''
+  const ayuda=s.id==='L2.05'?accesoIA():''
+  const cierre=s.uid==='M8.10/3.1'?cotejoFinal():''
+  const consulta=s.consulta?'<details class="extra opcional"><summary>'+icon('MessagesSquare',16)+esc(s.consulta)+' · Consulta opcional para después '+icon('ChevronDown',16)+'</summary>'+query(s)+'</details>':''
+  const fuente=s.fuentes?.length?'<details class="extra"><summary>'+icon('BookOpen',16)+'Fuente original '+icon('ChevronDown',16)+'</summary>'+reading(s)+'</details>':''
+  const archivo=s.uid==='L7.06/1.1'?btn('resources','Consultar F3','BookOpen','outline small'):''
+  const previos=s.escribe||s.recupera?.length?'<details class="extra"><summary>'+icon('LockKeyhole',16)+'Mis apuntes '+icon('ChevronDown',16)+'</summary>'+refs(s)+(s.escribe?inputField(s.escribe):'')+'</details>':''
+  const nota=(s.uid==='L3.10/1.1'||s.uid==='M3.01/1.1')&&book.notas.F1?.trim()?'<details class="extra nota-previa"><summary>'+icon('LockKeyhole',16)+'Mi apunte en F1 '+icon('ChevronDown',16)+'</summary><p class="pre" data-ref="F1">'+esc(book.notas.F1)+'</p></details>':''
+  const pie=ejercicio+cierre+nota+voz+consulta+ayuda+fuente+archivo+(cierre?'':previos)
+  return pie?'<div class="al-pie">'+pie+'</div>':''
+ }
  const correo=s.tipo==='correo'
  const leido=book.elecciones[s.uid]==='leido'
  const botonLeido=correo?btn('read',leido?'Correo leído':'Marcar como leído',leido?'CircleCheck':'Check',leido?'outline':'primary','aria-pressed="'+leido+'"'):''
@@ -202,10 +277,10 @@ function query(s){
  if(!q)return ''
  const variants=!repeat&&!['C11','C12'].includes(s.consulta)&&s.variantes.length>1
  return `<section class="query"><div class="eyebrow">${icon('MessagesSquare',18)} ${repeat?'Repetición controlada':esc(s.consulta)+' · Consulta'}</div>
- ${s.sinCuenta?`<details class="guia-consulta"><summary>${icon('Lightbulb',17)} Seguir sin cuenta de IA ${icon('ChevronDown',16)}</summary><p>${esc(s.sinCuenta)}</p></details>`:''}
+ ${s.sinCuenta?`<details class="guia-consulta"><summary>${icon('Lightbulb',17)} Seguir la demostración de Jorge ${icon('ChevronDown',16)}</summary><p>${esc(s.sinCuenta)}</p></details>`:''}
  ${variants?`<div class="tabs">${s.variantes.map((v,i)=>btn('variant',v.nombre,'',i===q.index?'dark small':'outline small','data-index="'+i+'"')).join('')}</div>`:''}
- ${s.consulta==='C01'?`<div class="acceso-ia">${accesoIA(true)}</div>`:''}
- <p>${repeat?'Conserva la entrada que probaste y revisa la única regla que cambió.':s.consulta==='C01'?'Para probarlo tú, revisa el texto, pulsa «Seleccionar todo» y después «Copiar selección». Pégalo en un chat nuevo del asistente autorizado. Revisa, envía y vuelve a esta pestaña.':s.consulta==='C11'||s.uid==='M4b.01/1.1'?'Prepara el texto aquí. Espera la indicación de Jorge antes de hacer una consulta.':'Si decides consultar, selecciona solo texto público o ficticio para el asistente autorizado.'}</p>
+ ${['C01','C03'].includes(s.consulta)?`<div class="acceso-ia">${accesoIA(true)}</div>`:''}
+ <p>${repeat?'Conserva la entrada que probaste y revisa la única regla que cambió.':s.consulta==='C01'?'Si más adelante quieres contrastar el resumen, selecciona solo el ejemplo ficticio o público.':s.consulta==='C11'||s.uid==='M4b.01/1.1'?'Prepara el texto aquí. Espera la indicación de Jorge antes de hacer una consulta.':'Para usar Gemini Enterprise, selecciona solo texto público sin datos personales o un ejemplo ficticio.'}</p>
  ${s.consulta==='C11'?'<p>El borrador se guarda aparte. Usa «Usar en mi encargo» para llevar la instrucción a la bitácora.</p>':''}
  ${s.consulta==='C06'&&q.index===1?'<p>Ejemplo completo. Si cambias la ruta o la postura del hotel, ajusta también la pregunta y la objeción.</p>':''}
  ${s.consulta==='C12'?'<p>Se conserva la instrucción inicial para las tres pruebas. Comprueba la entrada de este ensayo antes de copiar.</p>':''}
@@ -215,16 +290,14 @@ function query(s){
  <small>Copiar guarda el texto en el portapapeles. La página no envía nada a la IA ni a Zoom.</small></section>`
 }
 function appendix(s){
- if(!s.apoyo)return ''
+ if(!s.apoyo?.length)return ''
+ if(s.seccion)return '<details class="support"><summary>'+icon('Lightbulb',19)+'Una pista opcional <span>'+icon('ChevronDown')+'</span></summary><p>'+esc(s.apoyo[0])+'</p></details>'
  if(s.uid==='L2.02/1.1')s={...s,apoyo:['¿Qué semana quedó fuera del ajuste del pronóstico?',s.apoyo[1]]}
  return `<details class="support"><summary>${icon('Lightbulb',19)} Apoyo y reto <span>${icon('ChevronDown')}</span></summary><p>${esc(s.apoyo[0])}</p><h4>Si terminaste antes</h4><p>${esc(s.apoyo[1])}</p></details>`
 }
 // Una consigna de trabajo. Los detalles que solo repiten el enunciado
 // siguen disponibles en la ficha. Conservar los originales y los estímulos.
 const consignas={
- 'L1.01/1.2':'Elige una opción en privado. Todavía no necesitas hacer cuentas.',
- 'L1.02/1.1':'Sigue con el hotel o elige una decisión de tu área. Escribe una frase antes de consultar a la IA. Usa solo información pública o ficticia.',
- 'L1.03/1.1':'Escribe la decisión como una pregunta. Deja intacta tu primera respuesta.',
  'L1.04/1.1':'',
  'L2.02/1.1':'Elige una semana en privado. Si quieres explicar tu elección, pide la palabra en Zoom.',
  'L8.04/1.1':'Indica título, fecha y sección. Cita el dato o el pasaje y aclara si usaste una simulación o queda una fuente pendiente.',
@@ -235,12 +308,12 @@ const consignas={
 const sinCartela=new Set(['L1.03/1.1','L8.04/1.1','L8.04/1.2','L8.04/1.3','M3.02/1.1','M3.02/1.2','M3.04/1.1'])
 const ampliar=new Set(['L2.01/1.1','L2.02/1.1','L2.02/1.2','L2.03/1.1','M3.02/1.1','M4b.06/1.1'])
 function consigna(s){
- const texto=consignas[s.uid]??s.individual
+ const texto=s.seccion?s.individual:(consignas[s.uid]??s.individual)
  return texto?paragraphs(texto):''
 }
 
 function detail(s){
- if(sinCartela.has(s.uid))return ''
+ if(sinCartela.has(s.uid)||s.consulta==='C01')return ''
  if(s.tipo==='cambio')return ''
  if(s.id==='M8.03')return '<h3>Actividad de 20 minutos para tus estudiantes</h3><div class="timebar">'+s.detalle.split(' / ').map(t=>'<div><b>'+esc(t.split(' ')[0])+' min</b> '+esc(t.split(' ').slice(1).join(' '))+'</div>').join('')+'</div>'
  if(s.uid==='M2.02/1.2')return flow(s.detalle)+'<p>'+esc(s.proyeccion)+'</p>'
@@ -270,11 +343,20 @@ function canalAula(s){
  return `<details class="canal-aula" data-canal="${esc(s.canal)}"><summary>${icon(ic[s.canal],16)}<span>${esc(s.participacion.nombre)}</span>${icon('ChevronDown',15)}</summary><p>${esc(s.participacion.apoyo)}</p></details>`
 }
 function activity(s){
+ if(s.mostrarApuntes){
+  const notas=s.recupera.map((k,i)=>{
+   const previo=rows().find(x=>x.escribe===k),respuesta=book.campos[k]||''
+   const cuerpo=respuesta.trim()?'<p class="pre" data-ref="'+esc(k)+'">'+esc(respuesta)+'</p>':
+    '<p>Sin respuesta</p>'+(previo?btn('go','Completar','PencilLine','outline small','data-uid="'+esc(previo.uid)+'"'):'')
+   return '<section class="inicioDecision"><h2>'+(i?'La pregunta que investigas':'Tu primera respuesta y su motivo')+'</h2>'+cuerpo+'</section>'
+  })
+  return '<article class="work" data-step="'+esc(s.id)+'"><div class="intro"><h1>'+esc(s.titulo)+'</h1>'+paragraphs(s.individual)+'</div><div class="releerApuntes">'+notas.join('')+'</div></article>'
+ }
  let editor='',routeUI=''
  const k=field(s)
- if(k)editor=inputField(k)
+ if(k)editor=inputField(k,false,'',s.inicioFrase)
  if(k&&book.titulos[k]===s.titulo)editor=editor.replace('<label for="resp"','<label class="solo-lector" for="resp"')
- if(s.nota)editor+=inputField(s.nota,true,'nota')
+ if(s.nota&&!(s.seccion&&s.uid==='L6.01/1.2'))editor+=inputField(s.nota,true,'nota')
  routeUI=routes(s)
  if(s.uid==='M7.01/1.4')editor+=inputsForTrial()
  if(s.tipo==='repetir'&&k&&book.campos['B3.encargo'].trim()){
@@ -282,8 +364,15 @@ function activity(s){
   editor+=btn('confirmTrial',done?'Repetición confirmada':'Ya repetí la prueba y anoté el resultado',done?'CircleCheck':'Check','outline small','aria-pressed="'+done+'"')
  }
  if((s.id==='L1.02'||s.uid==='L1.05/1.1')&&byChoice('L1.01'))routeUI+='<p class="notice">Tu elección para Hotel Norte · '+esc(byChoice('L1.01'))+'</p>'
- if(s.id==='M8.10'&&s.tramo==='M8.10/3')editor+=`<div class="compare">${['B1.primera','B3.final'].map((f,j)=>`<div><h3>${j?'Martes':'Lunes'}</h3><p class="pre" data-ref="${f}">${esc(book.campos[f]||'Sin dictamen')}</p></div>`).join('')}</div>`
- const pasaje=reading(s)
+ if(s.usarModelo&&k==='B1.decision'){
+  const primera=book.campos['B1.intuicion']
+  routeUI='<section class="inicioDecision"><div class="eyebrow">Tu primera respuesta</div>'+
+   (primera.trim()?'<p class="pre" data-ref="B1.intuicion">'+esc(primera)+'</p>':'<p>Vuelve a «Anterior» para anotar qué harías y por qué.</p>')+'</section>'+
+   '<section class="modeloDecision"'+(book.campos[k]===s.detalle?' hidden':'')+'><div class="eyebrow">Hotel Norte</div>'+
+   paragraphs(s.detalle)+btn('usarModelo',s.usarModelo,'NotebookPen','outline small',book.campos[k].trim()?'hidden':'')+'</section>'
+ }
+ if(s.id==='M8.10'&&s.tramo==='M8.10/3')editor+=cotejoFinal()
+ const pasaje=s.consulta==='C01'?'':reading(s)
  const see=ampliar.has(s.uid)&&pasaje?'<details class="extra"><summary>Leer la ficha '+esc(s.ficha)+' '+icon('ChevronDown',16)+'</summary>'+pasaje+'</details>':pasaje
  const wide=s.id==='M8.05'||(editor&&see&&s.id.startsWith('M4b'))
  return `<article data-step="${s.id}" class="work ${wide?'double':''}">${s.id==='L7.07'||s.id==='M1.01'?'<section id="laminaGrupo" aria-live="polite" aria-label="Recuentos del comité"></section>':''}<div class="intro">
@@ -291,7 +380,7 @@ function activity(s){
  <h1>${esc(s.titulo)}</h1>${s.id==='L1.04'?'':canalAula(s)}${consigna(s)}
  ${s.id==='L2.05'?`<div class="acceso-ia">${accesoIA()}<small>Lectura opcional · F1</small></div>`:''}</div>
  ${s.id==='L1.04'?sondeo(s,room):`<div class="columns"><section>${routeUI}${s.uid==='L2.02/1.1'?`<p class="pregunta-semana">${esc(s.proyeccion)}</p>${practica(s)}${see}`:` ${detail(s)}${choices(s)}${see}${practica(s)}`}${query(s)}${wide?'':editor}${controls(s)}</section>
- <aside>${wide?editor:''}${refs(s)}${appendix(s)}${s.ficha||s.consulta?btn('resources','Lecturas y consultas','BookOpen','outline'):''}</aside></div>`}
+ <aside>${wide?editor:''}${s.usarModelo?'':refs(s)}${appendix(s)}${s.ficha||s.consulta?btn('resources','Lecturas y consultas','BookOpen','outline'):''}</aside></div>`}
  </article>`
 }
 function paint(){
@@ -299,9 +388,10 @@ function paint(){
  const s=step
  app.innerHTML=rootNav()+`<div class="frame content"><section class="meta"><div class="date"><b>Jornada 0${s.jornada==='Lunes'?1:2}</b><span></span>${day(s)}</div>
  <div class="room"><span id="live"></span></div></section>
+ ${s.seccion?'<div class="seccion-actual">'+esc(s.seccion)+'</div>':''}
  <div id="warn" hidden></div><div id="interrupt" role="status"></div>
  ${compartida(s)?escucha(s):activity(s)}
- <div class="under">${s.tipo==='correo'?`<div class="lockline">${icon('LockKeyhole',17)} Tu trabajo se guarda en este navegador.</div><div class="actions">${btn('import','Recuperar copia','Upload','textbtn')}</div>`:`<div class="actions">${here()>0?btn('previous','Anterior','ChevronLeft','soft small'):''}${btn('timeline','Pasos de la sesión','ListChecks','soft small')}</div><div data-save>${status()}</div>`}</div>
+ <div class="under">${s.tipo==='correo'?`<div class="lockline">${icon('LockKeyhole',17)} Tu trabajo se guarda en este navegador.</div><div class="actions">${btn('import','Recuperar copia','Upload','textbtn')}</div>`:`<div class="actions">${here()>0?btn('previous','Anterior','ChevronLeft','soft small'):''}${btn('timeline','Pasos de la sesión','ListChecks','soft small')}</div>${s.inicioFrase||s.usarModelo||s.presentacion||s.recordarFrase||s.mostrarApuntes||s.uid==='L1.05/1.2'?'':'<div data-save>'+status()+'</div>'}`}</div>
  <footer><span>Escuela de Negocios · UDEM</span>${btn('about','Acerca del taller','CircleHelp','textbtn small')}<span>Jorge De la Mora</span></footer></div>`
  banner()
  iniciarBucle()
@@ -323,7 +413,7 @@ function resources(){
  const relevant=rows().filter(e=>e.ficha&&(e.lectura||e.fuentes||e.detalle&&e.ficha==='F2'))
  const fichas=Object.keys(fname).filter(k=>relevant.some(s=>s.ficha===k))
  const queries=closed()?[]:rows().filter((s,i)=>s.consulta&&!(s.consulta==='C09'&&s.id==='M4b.01'&&rows().some(r=>r.id==='M4b.02')))
- modal('Recursos',`<div class="acceso-ia">${accesoIA()}<small>F1 · Lectura opcional con un ejemplo sin cuenta</small></div>
+ modal('Recursos',`<div class="acceso-ia">${accesoIA()}<small>F1 · Ejemplo opcional de Gemini Enterprise</small></div>
  <p>Las actividades se habilitan conforme avanza la sesión.</p>
  ${fichas.length?'<h3>Fichas</h3>':step.tipo==='correo'?'<p>Por ahora, vuelve al correo del hotel.</p>':'<p>Todavía no se ha abierto una lectura.</p>'}
  ${fichas.map(k=>`<details class="notebook-item"><summary>${icon('BookOpen')} ${k} · ${fname[k]}${icon('ChevronDown')}</summary>${relevant.filter(x=>x.ficha===k).map(x=>reading(x,true)||'<section class="passage">'+paragraphs(x.detalle)+'</section>').join('')}${book.notas[k]?inputField(k,true,k):''}</details>`).join('')}
@@ -354,6 +444,14 @@ setupBook(recovered=>{
 })
 document.addEventListener('input',e=>{
  const key=e.target.dataset.draft,ref=e.target.dataset.key
+ if(ref==='B1.decision'&&step?.usarModelo){
+  const modelo=app.querySelector('.modeloDecision')
+  if(modelo){
+   const valor=e.target.value
+   modelo.hidden=valor===step.detalle
+   modelo.querySelector('button').hidden=!!valor.trim()
+  }
+ }
  if(key){book.borradores[key]=e.target.value;book.foco=key;save()}
  if(ref)for(const node of app.querySelectorAll('[data-ref]'))if(node.dataset.ref===ref)node.textContent=e.target.value||'Aún no tienes una respuesta guardada.'
 })
@@ -364,8 +462,24 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el||!room)return
  const a=el.dataset.act
+ if(a==='usarModelo'&&step.usarModelo&&step.escribe==='B1.decision'){
+  const campo=app.querySelector('textarea[data-key="B1.decision"]')
+  if(!campo||campo.value.trim()||book.campos['B1.decision'].trim())return
+  campo.value=step.detalle
+  campo.dispatchEvent(new Event('input',{bubbles:true}))
+  campo.focus({preventScroll:true})
+  campo.scrollIntoView({block:'nearest'})
+  return
+ }
  if(a==='actual')goto(live())
- if(a==='go')goto(rows().find(x=>x.uid===el.dataset.uid))
+ if(a==='go'){
+  goto(rows().find(x=>x.uid===el.dataset.uid))
+  if(el.hasAttribute('data-go-query')){
+   const extra=app.querySelector('.opcional')
+   if(extra)extra.open=true
+   app.querySelector('.query')?.scrollIntoView({block:'start'})
+  }
+ }
  if(a==='timeline')timeline()
  if(a==='notebook')notebook()
  if(a==='editRef')notebook(el.dataset.refkey)
@@ -421,7 +535,7 @@ sync('aula',receive,error=>{
    <div class="eyebrow">Escuela de Negocios · UDEM</div>
    <h1>Estás en el lugar correcto</h1>
    <p>Jorge abrirá la sala desde Zoom. Deja esta pestaña abierta y la bienvenida aparecerá aquí automáticamente.</p>
-   <p>Puedes participar sin cuenta de IA. Por ahora, mantén cerrado el asistente.</p>
+   <p>Gemini Enterprise se abre aparte cuando Jorge lo indique. También puedes seguir su demostración.</p>
   </section>`
   return
  }

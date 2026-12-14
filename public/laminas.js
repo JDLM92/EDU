@@ -101,9 +101,7 @@ export function componer(s,votos){
  if(id==='L1.04')return lam('sondeo-proy',titulo+p(lista(lineas,l=>parte('fila',esc(l)))),'idea')
  if(uid==='L1.01/1.2')return lam('elegir',titulo+renglones(s.opciones,true))
  if(uid==='L2.02/1.2'){
-  const cantidades=b.match(/\d+/g)
-  return lam('llegadas',titulo+pie(a)+bloque('marcas',lista(b.split(' · '),(v,i)=>
-    parte('grupo',parte('muestra',num(v))+(i?'':' ·')+parte('puntos-cuenta',Array.from({length:+cantidades[i]},()=>'<i></i>').join(''))))))
+  return lam('cotejo',titulo+pie(a)+bloque('pareja',lista(b.split(' · '),v=>bloque('muestra',num(v)))))
  }
  if(['L2.01','L2.03','L2.04'].includes(id)){
   return lam('cotejo',titulo+pie(a)+bloque('pareja',lista([b,c],v=>{
