@@ -30,12 +30,17 @@ function entrar(msg=''){
   <input type="file" id="archivoTaller" accept=".json,application/json" hidden>
   <button class="primary" type="button" id="abrirArchivo">${icon('LockKeyhole')} Abrir mi archivo privado</button>
   <p role="alert" id="mensajeAcceso">${esc(msg)}</p>
+  <small role="status" id="servicioSala">Comprobando conexión…</small>
   <p>Elige <b>Jorge_Abrir_Taller.json</b>. La primera vez se guarda una copia cifrada del curso en el almacenamiento privado del proyecto. Conserva el archivo solo para ti.</p>
   <details><summary>Ya activé esta sala</summary>
   <form id="login"><label for="access">Clave de Jorge</label><input type="password" autocomplete="current-password" required id="access"><button class="outline">Entrar con clave</button></form>
   </details>
  </div>`)
  const archivo=document.getElementById('archivoTaller'),boton=document.getElementById('abrirArchivo')
+ const estado=document.getElementById('servicioSala')
+ fetch('/api/sala?vista=estado',{cache:'no-store',signal:AbortSignal.timeout(9000)})
+  .then(r=>r.json()).then(d=>{estado.textContent=d.disponible?'Conexión con la sala disponible.':'Revisa la conexión de Vercel Blob antes de comenzar.'})
+  .catch(()=>{estado.textContent='No se pudo comprobar la conexión. Vuelve a cargar la página.'})
  boton.onclick=()=>archivo.click()
  archivo.onchange=async()=>{
   if(!archivo.files.length)return

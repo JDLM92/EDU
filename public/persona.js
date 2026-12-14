@@ -351,6 +351,15 @@ document.addEventListener('click',e=>{
 let t;window.addEventListener('scroll',()=>{if(!room||restoring||panel.open)return;clearTimeout(t);t=setTimeout(()=>{book.scroll=window.scrollY;save(false)},250)})
 sync('aula',receive,error=>{
  off=true;if(room){banner();return}
+ if(error?.status===425){
+  app.innerHTML=`<section class="standalone sala-espera">${brand}
+   <div class="eyebrow">Escuela de Negocios · UDEM</div>
+   <h1>Estás en el lugar correcto</h1>
+   <p>Jorge abrirá la sala desde Zoom. Deja esta pestaña abierta y la bienvenida aparecerá aquí automáticamente.</p>
+   <p>Puedes participar sin cuenta de IA. Por ahora, mantén cerrado el asistente.</p>
+  </section>`
+  return
+ }
  const acceso=error?.status===401
  app.innerHTML=`<div class="standalone">${brand}<h1>${acceso?'Revisa el enlace de entrada':'Sin conexión con la sala'}</h1><p>${acceso?'Abre el enlace completo del chat de Zoom. Si sigue fallando, pide a Jorge que lo comparta de nuevo.':'Conserva tus textos y revisa tu conexión a internet. Esta pestaña volverá a intentarlo.'}</p>${btn('copia','Mi copia','Archive','outline')}</div>`
 })
