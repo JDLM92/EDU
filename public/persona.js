@@ -6,7 +6,7 @@ import {iniciarBucle} from './bucle.js'
 import {matriz} from './contraste.js'
 import {tareaLunes,iniciarPregunta,cambiarCaso,casoInicial,notasF2} from './lunes.js'
 import {app,icon,btn,$,esc,brand,toast,panel,modal,close,sync,day,flow,paragraphs} from './base.js'
-import {keys,book,save,saved,status,labels,remember,inputField,setupBook,existed} from './bitacora.js'
+import {keys,book,save,saved,status,labels,remember,inputField,setupBook,existed,marcarVoto} from './bitacora.js'
 let room,step,follow=true,off=false,restoring=false
 const rows=()=>room.estados, live=()=>rows()[room.indice], closed=()=>live().id.startsWith('M8.')
 const available=s=>!closed()||!(s.consulta||s.tipo==='repetir')
@@ -25,7 +25,7 @@ function focusField(key){
  if(target?.closest('details.extra'))target.closest('details.extra').open=true
  target?.focus({preventScroll:true})
 }
-function start(){
+function start(recuperada=false){
  const prev=book.ubicacion
  labels(rows())
  const p=rows().find(x=>x.uid===prev&&review(x))||rows().find(x=>x.sustituye?.includes(prev)&&review(x))
@@ -35,7 +35,12 @@ function start(){
  paint()
  if(p){
   restoring=true
-  requestAnimationFrame(()=>{window.scrollTo(0,scroll);if(focus)focusField(focus);restoring=false})
+  requestAnimationFrame(()=>{
+   window.scrollTo(0,scroll)
+   if(focus)focusField(focus)
+   if(recuperada&&!follow&&!app.querySelector(':focus'))window.scrollTo(0,0)
+   restoring=false
+  })
  }
 }
 // Enfocar al recuperar la bitácora, seleccionar para copiar o usar un modelo
@@ -135,7 +140,7 @@ function banner(){
   canal.querySelector('p').textContent=anterior?'Puedes revisar este paso en privado. Espera la indicación de Jorge en Zoom para participar.':step.participacion.apoyo
   canal.classList.toggle('repaso',anterior)
  }
- const note=$('#interrupt');if(note)note.innerHTML=off?'Conserva esta página abierta. Puedes seguir escribiendo y exportar tu copia. Al volver la conexión recuperarás la sala.':!follow?'Estás en un paso anterior. Puedes seguir aquí o volver al grupo.':''
+ const note=$('#interrupt');if(note)note.innerHTML=off?'Conserva esta página abierta. Puedes seguir escribiendo y exportar tu copia. Al volver la conexión recuperarás la sala.':!follow?'Estás en un paso anterior. Para seguir la sesión, pulsa «Volver al grupo».':''
 }
 function goto(s){
  if(!s)return
@@ -161,7 +166,7 @@ function complementos(s){
   const ayuda=s.id==='L2.05'?accesoIA():''
   const cierre=s.uid==='M8.10/3.1'?cotejoFinal():''
   const consulta=s.consulta?'<details class="extra opcional"><summary>'+icon('MessagesSquare',16)+esc(s.consulta)+' · Consulta opcional para después '+icon('ChevronDown',16)+'</summary>'+query(s)+'</details>':''
-  const fuente=s.fuentes?.length||s.lunesVivo&&s.lectura?'<details class="extra"><summary>'+icon('BookOpen',16)+(s.fuentes?.length?'Fuente original ':'Lectura de apoyo ')+icon('ChevronDown',16)+'</summary>'+reading(s)+'</details>':''
+  const fuente=s.fuentes?.length||s.lunesVivo&&s.lectura?'<details class="extra"><summary>'+icon('BookOpen',16)+(s.fuentes?.length>1?'Fuentes y contexto ':s.fuentes?.length?'Fuente original ':'Lectura de apoyo ')+icon('ChevronDown',16)+'</summary>'+reading(s)+'</details>':''
   const archivo=s.uid==='L7.06/1.1'?btn('resources','Consultar F3','BookOpen','outline small'):''
   const previos=s.escribe||s.recupera?.length?'<details class="extra"><summary>'+icon('LockKeyhole',16)+'Mis apuntes '+icon('ChevronDown',16)+'</summary>'+refs(s)+(s.escribe?inputField(s.escribe):'')+'</details>':''
   const nota=(s.uid==='L3.10/1.1'||s.uid==='M3.01/1.1')&&book.notas.F1?.trim()?'<details class="extra nota-previa"><summary>'+icon('LockKeyhole',16)+'Mi apunte en F1 '+icon('ChevronDown',16)+'</summary><p class="pre" data-ref="F1">'+esc(book.notas.F1)+'</p></details>':''
@@ -462,7 +467,8 @@ setupBook(recovered=>{
  if(!room)return
  if(recovered==='sincronizar'){if(step){labels(rows());paint()}return}
  if(!recovered)step=live()
- start()
+ start(recovered)
+ return !follow
 })
 document.addEventListener('input',e=>{
  const key=e.target.dataset.draft,ref=e.target.dataset.key
@@ -531,17 +537,12 @@ document.addEventListener('click',e=>{
   book.elecciones[s.uid]=op
   if(s.lunesVivo&&s.uid==='L6.01/1.1')book.notas['F2.origen']=op
   if(s.tipo==='voto1'||s.tipo==='voto2'){
-   const name=s.tipo==='voto1'?'Antes':'Ahora'
-   const v=book.campos['B1.vesta']||''
-   const line=name+' · '+op[0]+' porque '
-   const pat=new RegExp('^'+name+' · [ABC] porque ','m')
-   book.campos['B1.vesta']=pat.test(v)?v.replace(pat,line):v+(v?'\n':'')+line
-   if(s.tipo==='voto2'&&!/reabro si/i.test(book.campos['B1.vesta']))book.campos['B1.vesta']+='\nReabro si '
+   book.campos['B1.vesta']=marcarVoto(book.campos['B1.vesta'],s.tipo==='voto2',op[0])
   }else if(s.escribe==='B1.camino')book.campos[s.escribe]=op
   save();paint()
   if(s.lunesVivo&&(s.tipo==='voto1'||s.tipo==='voto2')&&$('#resp')){
    const input=$('#resp')
-   const pos=s.tipo==='voto2'?input.value.lastIndexOf('\nReabro si '):-1
+   const pos=s.tipo==='voto2'?input.value.search(/\nReabro si\b/i):-1
    input.focus({preventScroll:true})
    input.setSelectionRange(pos<0?input.value.length:pos,pos<0?input.value.length:pos)
    input.scrollIntoView({block:'nearest'})

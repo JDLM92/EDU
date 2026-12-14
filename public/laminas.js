@@ -110,6 +110,16 @@ export function componer(s,votos){
  if(uid==='L2.02/1.2'){
   return lam('cotejo',titulo+pie(a)+bloque('pareja',lista(b.split(' · '),v=>bloque('muestra',num(v)))))
  }
+ // Confrontar dos textos sin conferir más autoridad a una de las versiones.
+ // El paso de Compras también puede recibir la tabla de una edición anterior.
+ if(lineas.length===3&&['L2.04/1.2','L4.02/1.1','L5.04/2.2'].includes(uid)){
+  const dos=lista([b,c],v=>{
+   const pos=v.indexOf(' · ')
+   const autor=pos<0?'':parte('rotulo-cita',esc(v.slice(0,pos)))
+   return bloque('muestra',autor+num(pos<0?v:v.slice(pos+3)))
+  })
+  return lam('cotejo citas',titulo+pie(a)+bloque('pareja',dos),null)
+ }
  if(['L2.01','L2.03','L2.04'].includes(id)){
   return lam('cotejo',titulo+pie(a)+bloque('pareja',lista([b,c],v=>{
    const partes=v.split(' · ')
@@ -128,6 +138,9 @@ export function componer(s,votos){
   const ruta=via.split(' → ')
   return lam('trayecto'+(id==='L2.06'?' acciones':''),titulo+(label?pie(label+' ·'):'')+bloque('secuencia n'+ruta.length,lista(ruta,(item,i)=>
     (i?parte('flecha','→')+' ':'')+parte('estacion',(id==='L2.06'?operacion(i):'')+esc(item)))))
+ }
+ if(id==='L4.03'&&lineas.length===3){
+  return lam('lectura',titulo+pie(a)+p(parte('lateral',esc(b))+parte('pasaje',esc(c))))
  }
  if(['L2.10','L2.11','L3.01','L3.05','L4.02','L4.03'].includes(id)){
   return lam('lectura',titulo+pie(a)+p(lista(lineas.slice(1),(v,i)=>parte(i>0&&id==='L3.05'?'lateral':'pasaje',num(v)))))
@@ -155,8 +168,8 @@ export function componer(s,votos){
   return lam('despeje',titulo+pie(a)+p(parte('importe',esc(b))+' '+parte('nota',esc(c))))
  }
  if(['L6.01/1.3','L6.02/1.1'].includes(uid)){
-  const origenes=d.split(' / ')
-  return lam('cotejo fuentes',titulo+bloque('pareja',lista(origenes,(v,i)=>bloque('muestra',esc(v)+(i===0?' /':'')))))
+  const origenes=d.split(/\s+\/\s+/)
+  return lam('cotejo fuentes',titulo+bloque('pareja',lista(origenes,v=>bloque('muestra',datos(v.split('\n'))))))
  }
  if(['L6.01','L6.02'].includes(id)&&!arte)return lam('estudio',titulo+p(datos(lineas))+(s.tipo==='unJuicio'?'':alternativas(s.opciones)),'capas')
  if(id==='L7.01')return lam('comite',titulo+pie(a)+renglones(lineas.slice(1)))

@@ -129,9 +129,19 @@ export function remember(s){
 // El campo canónico sigue siendo B1.vesta, también para las copias antiguas.
 export function votos(text){
  const pos=text.search(/^Ahora · [ABC] porque /m)
- return pos<0?[text,'']:[text.slice(0,pos).replace(/\n$/,''),text.slice(pos)]
+ if(pos<0)return [text,'']
+ // Algunas copias guardaron el primer voto al final al hacerlo desde Pasos.
+ const antes=text.search(/^Antes · [ABC] porque /m)
+ if(antes>pos)return [text.slice(antes),text.slice(0,antes).replace(/\r?\n$/,'')]
+ return [text.slice(0,pos).replace(/\r?\n$/,''),text.slice(pos)]
 }
 function motivo(t){return t.replace(/^(Antes|Ahora) · [ABC] porque /,'')}
+export function marcarVoto(text,segunda,letra){
+ const partes=votos(text),i=segunda?1:0
+ partes[i]=(segunda?'Ahora':'Antes')+' · '+letra+' porque '+motivo(partes[i])
+ if(segunda&&!/^Reabro si\b/im.test(partes[1]))partes[1]+='\nReabro si '
+ return partes.filter(Boolean).join('\n')
+}
 function valor(el){
  const k=el.dataset.key
  const text=book[el.dataset.note==='1'?'notas':'campos'][k]||''
@@ -142,8 +152,9 @@ export function inputField(k,note=false,id='',inicio='',op={}){
  if(!question)return ''
  const val=(note?book.notas:book.campos)[k]||''
  const text=op.ronda?motivo(votos(val)[op.ronda-1]):val
+ // HTML descarta el primer salto de línea de un textarea. Conserva el del texto.
  return `<div class="editor"><label ${op.oculta?'class="solo-lector" ':''}for="resp${id}">${esc(question)}</label>
- <textarea id="resp${id}" rows="${op.rows||(note?3:5)}" spellcheck="true" data-key="${esc(k)}" data-note="${note?1:0}" ${op.ronda?'data-ronda="'+op.ronda+'"':''} placeholder="${esc(inicio||(note?'Anota tu primera lectura…':'Escribe aquí con tus palabras…'))}">${esc(text)}</textarea><div class="saveRow"><span data-save="${esc(k)}">${status(k)}</span><span>${icon('LockKeyhole',14)} Privado</span></div></div>`
+ <textarea id="resp${id}" rows="${op.rows||(note?3:5)}" spellcheck="true" data-key="${esc(k)}" data-note="${note?1:0}" ${op.ronda?'data-ronda="'+op.ronda+'"':''} placeholder="${esc(inicio||(note?'Anota tu primera lectura…':'Escribe aquí con tus palabras…'))}">\n${esc(text)}</textarea><div class="saveRow"><span data-save="${esc(k)}">${status(k)}</span><span>${icon('LockKeyhole',14)} Privado</span></div></div>`
 }
 export function printOutput(){
  const parts=keys.filter(k=>book.titulos[k]||book.campos[k]).map(k=>[book.titulos[k]||k,book.campos[k]||'—'])
@@ -269,8 +280,9 @@ export function setupBook(update){
   if(a==='apply'&&buffer){
    if(problem&&originalDownload!==source){toast('Descarga el original local antes de sustituirlo.');return}
    problem=''
-   book=buffer;buffer=null;storedDownload=null;originalDownload=null;save();close();update(true)
-   toast(saved==='Sin guardar'?'Copia abierta. Sin guardar. Conserva el archivo original.':'Copia recuperada. Revisa tu punto de regreso.')
+   book=buffer;buffer=null;storedDownload=null;originalDownload=null;save();close()
+   const repaso=update(true)
+   toast((saved==='Sin guardar'?'Copia abierta. Sin guardar. Conserva el archivo original.':'Copia recuperada.')+(repaso?' Para seguir la sesión, pulsa «Volver al grupo».':''))
   }
   if(a==='erase'){
    if(problem&&originalDownload!==source){toast('Descarga también el original local antes de borrar.');return}
