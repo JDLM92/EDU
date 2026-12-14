@@ -1,5 +1,7 @@
 import {app,brand,icon,esc,grupo} from './base.js'
-const route=location.pathname.replace(/\/$/,'')
+const ruta=location.pathname.replace(/\/$/,'')
+const entrada=new URLSearchParams(location.search).get('vista')
+const route=ruta||(entrada==='facilitacion'?'/jorge':entrada==='proyeccion'?'/proyeccion':'')
 window.addEventListener('hashchange',()=>{
  const nuevo=new URLSearchParams(location.hash.slice(1)).get('taller')
  if(nuevo && nuevo!==grupo)location.reload()
