@@ -47,24 +47,25 @@ function reflejar(tabla,texto){
 
 // También se puede corregir F2 desde Recursos mientras sigue abierta la matriz.
 document.addEventListener('input',ev=>{
- if(!ev.target.matches?.('textarea[data-note="1"][data-key="F2"]'))return
+ if(!ev.target.matches?.('textarea[data-note="1"][data-key="F2"],textarea[data-note="1"][data-key="F2.matriz"]'))return
  const tabla=$('.matrix[data-ficha="F2"]')
- if(tabla)reflejar(tabla,ev.target.value)
+ if(tabla&&tabla.dataset.nota===ev.target.dataset.key)reflejar(tabla,ev.target.value)
 })
 
-export function matriz(){
- const nota=$('#respnota[data-key="F2"]')
+export function matriz(nota=$('#respnota[data-key="F2"]'),antesDe=null){
  if(!nota||$('.matrix[data-ficha="F2"]'))return
  const tabla=document.createElement('details')
  tabla.className='support matrix'
  tabla.dataset.ficha='F2'
+ tabla.dataset.nota=nota.dataset.key
  tabla.innerHTML='<summary>Tabla de contraste · Opcional</summary><p>Una línea en F2 basta. Si te sirve comparar las fuentes lado a lado, usa aquí solo las filas que necesites. Se guardan en el mismo apunte.</p>'+
    '<table aria-label="Comparación de fuentes"><thead><tr><th scope="col">Dato</th><th scope="col">NBER</th><th scope="col">QJE</th></tr></thead><tbody>'+
    campos.map(c=>'<tr><th scope="row">'+esc(c)+'</th>'+documentos.map(d=>{
     const k=esc(d+' · '+c)
     return '<td><input type="text" autocomplete="off" aria-label="'+k+'" data-fila="'+k+'"></td>'
    }).join('')+'</tr>').join('')+'</tbody></table>'
- nota.closest('.editor').before(tabla)
+ const destino=antesDe||nota.closest('.editor')
+ destino.before(tabla)
  reflejar(tabla,nota.value)
  tabla.addEventListener('input',ev=>{
   const celda=ev.target

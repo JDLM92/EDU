@@ -33,11 +33,28 @@ try{
  }
 }catch{saved='Sin guardar'}
 export const existed=()=>previous
+const titulosF2={
+ 'F2.inicio':'Compras · Mi primera postura',
+ 'F2.compra':'Compras · Mi decisión al conocer el plazo',
+ 'F2.origen':'Recepción · ¿Eran pruebas independientes?',
+ 'F2.recepcion':'Recepción · La prueba que haría',
+ 'F2.matriz':'F2 · Contraste de los originales'
+}
+let lunesVivo=false
 export function labels(rows){
- for(const s of rows)if(s.escribe&&keys.includes(s.escribe))book.titulos[s.escribe]=s.pregunta
+ lunesVivo=rows[0]?.lunesVivo===true
+ for(const s of rows){
+  if(s.escribe&&keys.includes(s.escribe))book.titulos[s.escribe]=s.pregunta
+  if(s.preguntaHotel)book.titulos['B1.decision']='La decisión que voy a investigar'
+  for(const k of s.camposJuntos||[])if(keys.includes(k))book.titulos[k]=s.preguntasJuntas[k]
+ }
  initialized=true
 }
-const sinRespuesta=campo=>campo==='L2.06/1.1-revision'?!book.elecciones[campo]?.trim():(campo==='B1.intuicion'||campo==='B1.decision')&&!book.campos[campo]?.trim()
+function sinRespuesta(campo){
+ if(campo==='L2.06/1.1-revision')return !book.elecciones[campo]?.trim()
+ if(lunesVivo&&(campo==='F1'||titulosF2[campo]))return !book.notas[campo]?.trim()
+ return (campo==='B1.intuicion'||campo==='B1.decision'||lunesVivo&&keys.includes(campo))&&!book.campos[campo]?.trim()
+}
 export function status(campo){
  const err=saved==='Sin guardar'
  if(!err&&sinRespuesta(campo))return '<span class="save">Sin respuesta</span>'
@@ -108,16 +125,29 @@ export function remember(s){
  if(book.ubicacion!==s.uid){book.ubicacion=s.uid;book.foco='';book.scroll=0}
  save(false)
 }
-export function inputField(k,note=false,id='',inicio=''){
- const question=note?'Mi apunte en '+k:book.titulos[k]
+// El voto actual se edita sin arrastrar la otra ronda al mismo recuadro.
+// El campo canónico sigue siendo B1.vesta, también para las copias antiguas.
+export function votos(text){
+ const pos=text.search(/^Ahora · [ABC] porque /m)
+ return pos<0?[text,'']:[text.slice(0,pos).replace(/\n$/,''),text.slice(pos)]
+}
+function motivo(t){return t.replace(/^(Antes|Ahora) · [ABC] porque /,'')}
+function valor(el){
+ const k=el.dataset.key
+ const text=book[el.dataset.note==='1'?'notas':'campos'][k]||''
+ return el.dataset.ronda?motivo(votos(text)[Number(el.dataset.ronda)-1]):text
+}
+export function inputField(k,note=false,id='',inicio='',op={}){
+ const question=op.label||(note?(titulosF2[k]||'Mi apunte en '+k):book.titulos[k])
  if(!question)return ''
  const val=(note?book.notas:book.campos)[k]||''
- return `<div class="editor"><label for="resp${id}">${esc(question)}</label>
- <textarea id="resp${id}" rows="${note?3:5}" spellcheck="true" data-key="${esc(k)}" data-note="${note?1:0}" placeholder="${esc(inicio||(note?'Anota tu primera lectura…':'Escribe aquí con tus palabras…'))}">${esc(val)}</textarea><div class="saveRow"><span data-save="${esc(k)}">${status(k)}</span><span>${icon('LockKeyhole',14)} Privado</span></div></div>`
+ const text=op.ronda?motivo(votos(val)[op.ronda-1]):val
+ return `<div class="editor"><label ${op.oculta?'class="solo-lector" ':''}for="resp${id}">${esc(question)}</label>
+ <textarea id="resp${id}" rows="${op.rows||(note?3:5)}" spellcheck="true" data-key="${esc(k)}" data-note="${note?1:0}" ${op.ronda?'data-ronda="'+op.ronda+'"':''} placeholder="${esc(inicio||(note?'Anota tu primera lectura…':'Escribe aquí con tus palabras…'))}">${esc(text)}</textarea><div class="saveRow"><span data-save="${esc(k)}">${status(k)}</span><span>${icon('LockKeyhole',14)} Privado</span></div></div>`
 }
 export function printOutput(){
  const parts=keys.filter(k=>book.titulos[k]||book.campos[k]).map(k=>[book.titulos[k]||k,book.campos[k]||'—'])
- for(const [k,t] of Object.entries(book.notas))if(t)parts.push(['Mi apunte en '+k,t])
+ for(const [k,t] of Object.entries(book.notas))if(t)parts.push([titulosF2[k]||'Mi apunte en '+k,t])
  return parts
 }
 function download(content,file,type){
@@ -126,9 +156,9 @@ function download(content,file,type){
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 export function copyPanel(){
- modal('Mi copia',`<p>Puedes llevar tu bitácora a otro dispositivo con una copia editable. Tus escritos permanecen en este navegador. Solo se envía tu voto si eliges enviarlo.</p>
+ modal('Mi copia',`<p>Puedes llevar tu bitácora a otro dispositivo con una copia editable. Tus escritos permanecen en este navegador.${lunesVivo?'':' Solo se envía tu voto si eliges enviarlo.'}</p>
  <p data-save>${status()}</p>${problem?`<p>${warning()}</p>${originalButton()}`:''}
- <div class="stack">${btn('export','Exportar copia editable','Download','primary')}${btn('import','Recuperar copia','Upload','outline')}${btn('print','Leer o imprimir','Printer','outline')}${btn('rescate','Rescatar texto','FileText','outline')}</div>
+ <div class="stack">${btn('export','Exportar copia editable','Download','primary')}${lunesVivo?btn('verificar','Comprobar mi copia','CheckCheck','outline'):''}${btn('import','Recuperar copia','Upload','outline')}${btn('print','Leer o imprimir','Printer','outline')}${btn('rescate','Rescatar texto','FileText','outline')}</div>
  <p class="subtle">El archivo JSON incluye tu trabajo y el punto de regreso. Guárdalo en un lugar privado. La salida de lectura se puede imprimir o guardar en PDF.</p><hr>
  <h3>¿Computadora compartida?</h3><p>Exporta tu copia y comprueba que puedas localizarla antes de borrar el trabajo de este navegador. Conserva tus descargas en un lugar seguro.</p>${btn('erase','Borrar datos locales','Trash2','danger')}`)
 }
@@ -149,7 +179,7 @@ export function setupBook(update){
    // Conserva el trazo que aún no se ha incorporado al apunte.
    if(!$('.trazo-panel'))update('sincronizar')
    document.querySelectorAll('textarea[data-key]').forEach(el=>{
-    const value=book[el.dataset.note==='1'?'notas':'campos'][el.dataset.key]||''
+    const value=valor(el)
     if(el.value!==value)el.value=value
    })
    if(cursor&&active.id){
@@ -181,8 +211,15 @@ export function setupBook(update){
   const el=ev.target,k=el.dataset.key;if(!k)return
   const note=el.dataset.note==='1'
   if(!note&&!keys.includes(k))return
-  book[note?'notas':'campos'][k]=el.value;book.foco=k
-  document.querySelectorAll('[data-key]').forEach(other=>{if(el!==other&&other.dataset.key===k)other.value=el.value})
+  if(el.dataset.ronda&&k==='B1.vesta'){
+   const parts=votos(book.campos[k])
+   const pos=Number(el.dataset.ronda)-1
+   const prefix=parts[pos].match(/^(Antes|Ahora) · [ABC] porque /)?.[0]||''
+   parts[pos]=prefix+el.value
+   book.campos[k]=parts.filter(Boolean).join('\n')
+  }else book[note?'notas':'campos'][k]=el.value
+  book.foco=k
+  document.querySelectorAll('[data-key]').forEach(other=>{if(el!==other&&other.dataset.key===k)other.value=valor(other)})
   save()
  })
  document.addEventListener('click',e=>{
@@ -210,15 +247,23 @@ export function setupBook(update){
    close();$('#papel').innerHTML=printed()
    try{window.print()}finally{$('#papel').replaceChildren()}
   }
-  if(a==='import'){
+  if(a==='import'||a==='verificar'){
    const f=document.createElement('input');f.type='file';f.accept='application/json,.json'
    f.onchange=async()=>{
     const file=f.files[0];if(!file)return
     try{
      if(file.size>16000000)throw new Error('Esta copia es demasiado grande para abrirla aquí.')
-     buffer=validated(JSON.parse(await file.text()))
+     const copy=validated(JSON.parse(await file.text()))
+     if(a==='verificar'){
+      const same=sameContent(copy,book)
+      const entries=['B1.intuicion','B1.decision','B1.vesta','B1.primera','B1.supuesto','B3.clase']
+      const items=entries.map(k=>'<details class="notebook-item"><summary>'+icon(copy.campos[k].trim()?'CheckCheck':'NotebookPen',16)+esc(book.titulos[k]||copy.titulos[k]||k)+icon('ChevronDown',16)+'</summary><p class="pre">'+esc(copy.campos[k]||'Sin respuesta en el archivo.')+'</p></details>').join('')
+      modal('Comprobar mi copia','<p><b>'+esc(file.name)+'</b> se abrió correctamente. '+(same?'Su contenido coincide con tu bitácora.':'Su contenido es distinto del que tienes en este navegador.')+'</p><p>Esta vista es de solo lectura. Tu bitácora local sigue intacta.</p>'+items+'<div class="actions sticky">'+(same?'':btn('export','Exportar la versión actual','Download','primary'))+btn('cerrar','Volver a Sesión','CornerUpLeft','dark')+'</div>','wide')
+      return
+     }
+     buffer=copy
      modal('Recuperar copia',`<p>${esc(file.name)} contiene ${Object.values(buffer.campos).filter(Boolean).length} respuestas de las 23 posibles.</p><p>Al recuperar se sustituirá el trabajo local. Para conservar las dos versiones, exporta primero la actual.</p>${problem?`<p>${warning()}</p>${originalButton()}`: ''}<div class="stack">${btn('apply','Recuperar y continuar','Upload','primary')}${btn('export','Exportar la versión actual','Download','outline')}${btn('cerrar','Cancelar')}</div>`)
-    }catch(err){modal('No se pudo recuperar',`<p>${esc(err instanceof SyntaxError?'Selecciona una copia JSON del taller.':err.message)} Tu trabajo actual sigue intacto.</p>${btn('import','Elegir otro archivo','Upload','primary')}`)}
+    }catch(err){modal('No se pudo abrir la copia',`<p>${esc(err instanceof SyntaxError?'Selecciona una copia JSON del taller.':err.message)} Tu trabajo actual sigue intacto.</p>${btn(a,'Elegir otro archivo','Upload','primary')}`)}
    };f.click()
   }
   if(a==='apply'&&buffer){

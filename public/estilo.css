@@ -388,3 +388,29 @@ dialog.mapa-zoom{width:min(884px,96vw)}
  .persona #laminaGrupo .ed.futuro h1 .categoria{font-size:max(14px,.4em)}
 }
 @media(max-width:500px){.persona #laminaGrupo .ed.futuro .datos{font-size:max(14px,2.7em)}}
+
+/* Tareas privadas del lunes. La evidencia puede abrirse sin salir del editor. */
+.persona .lunes-vivo{min-height:0}
+.persona .lunes-vivo .columns{margin-top:23px;align-items:start}
+.persona .lunes-vivo .columns:has(aside:empty){grid-template-columns:minmax(0,810px)}
+.persona .lunes-vivo .columns .extra{margin-top:0}
+.persona .lunes-vivo .columns .extra[open]>summary{margin-bottom:8px}
+.persona .lunes-vivo .columns .extra summary{gap:8px;padding-block:10px;min-height:44px}
+.persona .lunes-vivo .columns .extra[open] .passage{font-size:16px;padding:16px}
+.persona .lunes-vivo .intro h1{font-size:clamp(30px,3.6vw,51px);margin-block:10px 14px}
+.persona .lunes-vivo .intro p{font-size:clamp(17px,1.42vw,20px)}
+.acciones-caso{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:start}
+.acciones-caso button{min-height:44px}
+.acciones-caso details[open]{width:100%}
+.apunte-lunes{padding:0 0 0 17px;border-left:4px solid #ecb728}
+.apunte-lunes b{font-size:15px;color:#375747}
+.apunte-lunes p{margin-top:4px;font:500 19px/1.4 var(--serif)}
+.notas-ficha{display:grid;gap:12px;margin:16px 0;grid-template-columns:minmax(0,1fr)}
+.notas-ficha .extra>summary{padding:10px 0}
+.persona .lunes-vivo .editor{overflow-anchor:none}
+@media(max-width:740px){
+ .persona .lunes-vivo .columns{margin-top:18px;gap:12px}
+ .persona .lunes-vivo .columns aside>*+*{margin-top:12px}
+ .persona .lunes-vivo .columns>section>*+*{margin-top:14px}
+ .persona .lunes-vivo .columns .actions button{width:100%}
+}

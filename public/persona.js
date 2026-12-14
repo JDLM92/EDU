@@ -4,6 +4,7 @@ import {practica} from './practica.js'
 import {sondeo} from './sondeo.js'
 import {iniciarBucle} from './bucle.js'
 import {matriz} from './contraste.js'
+import {tareaLunes,iniciarPregunta,cambiarCaso,casoInicial,notasF2} from './lunes.js'
 import {app,icon,btn,$,esc,brand,toast,panel,modal,close,sync,day,flow,paragraphs} from './base.js'
 import {keys,book,save,saved,status,labels,remember,inputField,setupBook,existed} from './bitacora.js'
 let room,step,follow=true,off=false,restoring=false
@@ -27,7 +28,7 @@ function focusField(key){
 function start(){
  const prev=book.ubicacion
  labels(rows())
- const p=rows().find(x=>x.uid===prev&&review(x))
+ const p=rows().find(x=>x.uid===prev&&review(x))||rows().find(x=>x.sustituye?.includes(prev)&&review(x))
  step=p||live();follow=step===live()
  if(!p&&prev)toast('Este paso todavía no está disponible. Tu copia sigue en la bitácora.')
  const scroll=book.scroll,focus=book.foco
@@ -74,7 +75,7 @@ function receive(next){
  const chatAbierto=!init&&!closed()
  room=next;off=false
  if(init){start();return}
- const still=rows().find(x=>x.uid===old)
+ const still=rows().find(x=>x.uid===old)||rows().find(x=>x.sustituye?.includes(old))
  labels(rows())
  const editando=(componiendo&&componiendo===document.activeElement)||
   (escribiendo&&app.contains(escribiendo)&&(escribiendo===document.activeElement||saved==='Sin guardar'))
@@ -84,7 +85,7 @@ function receive(next){
  if(!still||!available(still)){
   step=live();follow=true;paint();return
  }
- if(auto&&(live().uid!==old||still.presentacion!==step?.presentacion)){step=live();paint();window.scrollTo(0,0);return}
+ if(auto&&(live().uid!==old||still.presentacion!==step?.presentacion||still.lunesVivo!==step?.lunesVivo)){step=live();paint();window.scrollTo(0,0);return}
  follow=live().uid===old
  step=still
  if(step.id==='L1.04'&&(paused!==room.pausa||wasOpen!==follow)){paint();return}
@@ -160,7 +161,7 @@ function complementos(s){
   const ayuda=s.id==='L2.05'?accesoIA():''
   const cierre=s.uid==='M8.10/3.1'?cotejoFinal():''
   const consulta=s.consulta?'<details class="extra opcional"><summary>'+icon('MessagesSquare',16)+esc(s.consulta)+' · Consulta opcional para después '+icon('ChevronDown',16)+'</summary>'+query(s)+'</details>':''
-  const fuente=s.fuentes?.length?'<details class="extra"><summary>'+icon('BookOpen',16)+'Fuente original '+icon('ChevronDown',16)+'</summary>'+reading(s)+'</details>':''
+  const fuente=s.fuentes?.length||s.lunesVivo&&s.lectura?'<details class="extra"><summary>'+icon('BookOpen',16)+(s.fuentes?.length?'Fuente original ':'Lectura de apoyo ')+icon('ChevronDown',16)+'</summary>'+reading(s)+'</details>':''
   const archivo=s.uid==='L7.06/1.1'?btn('resources','Consultar F3','BookOpen','outline small'):''
   const previos=s.escribe||s.recupera?.length?'<details class="extra"><summary>'+icon('LockKeyhole',16)+'Mis apuntes '+icon('ChevronDown',16)+'</summary>'+refs(s)+(s.escribe?inputField(s.escribe):'')+'</details>':''
   const nota=(s.uid==='L3.10/1.1'||s.uid==='M3.01/1.1')&&book.notas.F1?.trim()?'<details class="extra nota-previa"><summary>'+icon('LockKeyhole',16)+'Mi apunte en F1 '+icon('ChevronDown',16)+'</summary><p class="pre" data-ref="F1">'+esc(book.notas.F1)+'</p></details>':''
@@ -212,12 +213,11 @@ function answers(k){
  return `<details class="answer"><summary>${icon('NotebookPen',17)}<span>${esc(book.titulos[k]||'Mi registro')}${repeated?' · Repetición confirmada':trial()===k?' · Para repetir':''}</span>${icon('ChevronDown',16)}</summary><p class="pre" data-ref="${k}">${esc(t||'Aún no tienes una respuesta guardada.')}</p>${btn('editRef','Editar en Bitácora','PencilLine','outline small','data-refkey="'+k+'"')}</details>`
 }
 function refs(s){
- const ks=s.recupera?.filter(k=>book.titulos[k]&&k!==field(s))||[]
+ const ks=s.recupera?.filter(k=>book.titulos[k]&&k!==field(s)&&!s.camposJuntos?.includes(k))||[]
  if(!ks.length)return ''
  return `<div class="refs"><div class="eyebrow">Volver a lo escrito</div>${ks.map(answers).join('')}</div>`
 }
-function choices(s){
- const picked=book.elecciones[s.uid]
+function choices(s,picked=book.elecciones[s.uid]){
  return s.opciones?`<div class="choices">${s.opciones.map((op,n)=>`<button data-act="option" data-op="${n}" aria-pressed="${op===picked}"><span>${String.fromCharCode(65+n)}</span><b>${esc(s.id==='L5.01'&&op.length===1?'Comprar al proveedor '+op:op.replace(/^[ABC] · /,''))}</b>${icon(op===picked?'CircleCheck':'Circle',22)}</button>`).join('')}</div>`:''
 }
 function reading(s,resource=false){
@@ -247,7 +247,8 @@ function trialQuery(){
 // El borrador de cada prueba y su versión original se recuperan por separado.
 function queryInfo(s){
  const c=s.consulta
- const chosen=c==='C11'||c==='C12'?byChoice('M7.01'):book.variantes[c]
+ const chosen=c==='C11'||c==='C12'?byChoice('M7.01'):book.variantes[c]||
+  (s.lunesVivo&&c==='C06'?casoInicial(rows().find(x=>x.preguntaHotel)):'')
  const index=Math.max(0,s.variantes.findIndex(x=>x.nombre===chosen))
  const key=(c==='C12'?s.id:c)+'-'+index
  let text=s.variantes[index].texto
@@ -278,11 +279,11 @@ function query(s){
  const variants=!repeat&&!['C11','C12'].includes(s.consulta)&&s.variantes.length>1
  return `<section class="query"><div class="eyebrow">${icon('MessagesSquare',18)} ${repeat?'Repetición controlada':esc(s.consulta)+' · Consulta'}</div>
  ${s.sinCuenta?`<details class="guia-consulta"><summary>${icon('Lightbulb',17)} Seguir la demostración de Jorge ${icon('ChevronDown',16)}</summary><p>${esc(s.sinCuenta)}</p></details>`:''}
- ${variants?`<div class="tabs">${s.variantes.map((v,i)=>btn('variant',v.nombre,'',i===q.index?'dark small':'outline small','data-index="'+i+'"')).join('')}</div>`:''}
+ ${variants?`<div class="tabs">${s.variantes.map((v,i)=>btn('variant',v.nombre,'',i===q.index?'dark small':'outline small','data-index="'+i+'" aria-pressed="'+(i===q.index)+'"')).join('')}</div>`:''}
  ${['C01','C03'].includes(s.consulta)?`<div class="acceso-ia">${accesoIA(true)}</div>`:''}
- <p>${repeat?'Conserva la entrada que probaste y revisa la única regla que cambió.':s.consulta==='C01'?'Si más adelante quieres contrastar el resumen, selecciona solo el ejemplo ficticio o público.':s.consulta==='C11'||s.uid==='M4b.01/1.1'?'Prepara el texto aquí. Espera la indicación de Jorge antes de hacer una consulta.':'Para usar Gemini Enterprise, selecciona solo texto público sin datos personales o un ejemplo ficticio.'}</p>
+ <p>${repeat?'Conserva la entrada que probaste y revisa la única regla que cambió.':s.consulta==='C01'?'Si más adelante quieres contrastar el resumen, selecciona solo el ejemplo ficticio o público.':s.consulta==='C11'||s.uid==='M4b.01/1.1'?'Prepara el texto aquí. Espera la indicación de Jorge antes de hacer una consulta.':s.lunesVivo&&s.consulta==='C06'?'Edita los corchetes aquí. Copia a Gemini Enterprise solo información pública o ficticia, sin datos personales.':'Para usar Gemini Enterprise, selecciona solo texto público sin datos personales o un ejemplo ficticio.'}</p>
  ${s.consulta==='C11'?'<p>El borrador se guarda aparte. Usa «Usar en mi encargo» para llevar la instrucción a la bitácora.</p>':''}
- ${s.consulta==='C06'&&q.index===1?'<p>Ejemplo completo. Si cambias la ruta o la postura del hotel, ajusta también la pregunta y la objeción.</p>':''}
+ ${s.consulta==='C06'&&!s.lunesVivo&&q.index===1?'<p>Ejemplo completo. Si cambias la ruta o la postura del hotel, ajusta también la pregunta y la objeción.</p>':''}
  ${s.consulta==='C12'?'<p>Se conserva la instrucción inicial para las tres pruebas. Comprueba la entrada de este ensayo antes de copiar.</p>':''}
  ${s.consulta==='C09'&&q.index===1?btn('insert','Usar mis apuntes aquí','NotebookPen','outline small'):''}
  <textarea data-draft="${q.key}" aria-label="Texto de la consulta" rows="9" id="borrador" ${repeat?'readonly':''}>${esc(q.text)}</textarea>
@@ -343,6 +344,7 @@ function canalAula(s){
  return `<details class="canal-aula" data-canal="${esc(s.canal)}"><summary>${icon(ic[s.canal],16)}<span>${esc(s.participacion.nombre)}</span>${icon('ChevronDown',15)}</summary><p>${esc(s.participacion.apoyo)}</p></details>`
 }
 function activity(s){
+ if(s.lunesVivo)return tareaLunes(s,{rows:rows(),choices,reading,query,refs,appendix})
  if(s.mostrarApuntes){
   const notas=s.recupera.map((k,i)=>{
    const previo=rows().find(x=>x.escribe===k),respuesta=book.campos[k]||''
@@ -388,14 +390,14 @@ function paint(){
  const s=step
  app.innerHTML=rootNav()+`<div class="frame content"><section class="meta"><div class="date"><b>Jornada 0${s.jornada==='Lunes'?1:2}</b><span></span>${day(s)}</div>
  <div class="room"><span id="live"></span></div></section>
- ${s.seccion?'<div class="seccion-actual">'+esc(s.seccion)+'</div>':''}
+ ${s.seccion&&!(s.lunesVivo&&s.seccion===s.titulo&&!compartida(s))?'<div class="seccion-actual">'+esc(s.seccion)+'</div>':''}
  <div id="warn" hidden></div><div id="interrupt" role="status"></div>
  ${compartida(s)?escucha(s):activity(s)}
  <div class="under">${s.tipo==='correo'?`<div class="lockline">${icon('LockKeyhole',17)} Tu trabajo se guarda en este navegador.</div><div class="actions">${btn('import','Recuperar copia','Upload','textbtn')}</div>`:`<div class="actions">${here()>0?btn('previous','Anterior','ChevronLeft','soft small'):''}${btn('timeline','Pasos de la sesión','ListChecks','soft small')}</div>${s.inicioFrase||s.usarModelo||s.presentacion||s.recordarFrase||s.mostrarApuntes||s.uid==='L1.05/1.2'?'':'<div data-save>'+status()+'</div>'}`}</div>
  <footer><span>Escuela de Negocios · UDEM</span>${btn('about','Acerca del taller','CircleHelp','textbtn small')}<span>Jorge De la Mora</span></footer></div>`
  banner()
  iniciarBucle()
- if(s.id==='L6.02')matriz()
+ if(!s.lunesVivo&&s.id==='L6.02')matriz()
  if(saved==='Sin guardar')save(false)
 }
 function notebook(target){
@@ -409,6 +411,20 @@ function notebook(target){
   area?.focus();area?.scrollIntoView({block:'center'})
  }
 }
+function matrizOpcional(){
+ const ficha=panel.querySelector('.notas-ficha')
+ if(!ficha)return
+ ficha.insertAdjacentHTML('beforeend','<details class="extra"><summary>Ver mi apunte de contraste '+icon('ChevronDown',16)+'</summary>'+inputField('F2.matriz',true,'Contraste')+'</details>')
+ const apunte=ficha.querySelector('#respContraste')
+ matriz(apunte,apunte.closest('details'))
+}
+function notasFicha(k){
+ if(rows()[0].lunesVivo){
+  if(k==='F2')return notasF2(rows())
+  if(k==='F1')return '<details class="extra"><summary>Mi apunte opcional '+icon('ChevronDown',16)+'</summary>'+inputField(k,true,k)+'</details>'
+ }
+ return book.notas[k]?inputField(k,true,k):''
+}
 function resources(){
  const relevant=rows().filter(e=>e.ficha&&(e.lectura||e.fuentes||e.detalle&&e.ficha==='F2'))
  const fichas=Object.keys(fname).filter(k=>relevant.some(s=>s.ficha===k))
@@ -416,9 +432,10 @@ function resources(){
  modal('Recursos',`<div class="acceso-ia">${accesoIA()}<small>F1 · Ejemplo opcional de Gemini Enterprise</small></div>
  <p>Las actividades se habilitan conforme avanza la sesión.</p>
  ${fichas.length?'<h3>Fichas</h3>':step.tipo==='correo'?'<p>Por ahora, vuelve al correo del hotel.</p>':'<p>Todavía no se ha abierto una lectura.</p>'}
- ${fichas.map(k=>`<details class="notebook-item"><summary>${icon('BookOpen')} ${k} · ${fname[k]}${icon('ChevronDown')}</summary>${relevant.filter(x=>x.ficha===k).map(x=>reading(x,true)||'<section class="passage">'+paragraphs(x.detalle)+'</section>').join('')}${book.notas[k]?inputField(k,true,k):''}</details>`).join('')}
+ ${fichas.map(k=>`<details class="notebook-item"><summary>${icon('BookOpen')} ${k} · ${fname[k]}${icon('ChevronDown')}</summary>${notasFicha(k)}${relevant.filter(x=>x.ficha===k).map(x=>reading(x,true)||'<section class="passage">'+paragraphs(x.detalle)+'</section>').join('')}</details>`).join('')}
  ${queries.length?'<h3>Consultas</h3>':''}${queries.map(s=>btn('go',s.consulta+' · '+s.titulo,'MessagesSquare','rowbtn','data-go-query data-uid="'+s.uid+'"')).join('')}
  <div class="sticky">${btn('backfield','Volver a mi campo','CornerUpLeft','dark')}</div>`,'wide recorrido')
+ if(rows()[0].lunesVivo&&rows().some(x=>x.id==='L6.02'))matrizOpcional()
 }
 function timeline(){
  const list=rows().filter(review).reverse()
@@ -436,6 +453,11 @@ async function copy(){
  try{await navigator.clipboard.writeText(text);toast('Selección copiada. Pégala tú en el asistente de IA autorizado.')}
  catch{el.focus();if(document.execCommand('copy'))toast('Selección copiada.');else toast('Usa Copiar en la selección marcada.')}
 }
+// El texto del encargo se guarda al empezar la respuesta, sin afectar un
+// caso propio ni pedir que el docente transcriba una pregunta del taller.
+document.addEventListener('input',e=>{
+ if(room&&e.target.dataset.key==='B1.intuicion'&&e.target.value.trim())iniciarPregunta(rows().find(s=>s.preguntaHotel))
+},true)
 setupBook(recovered=>{
  if(!room)return
  if(recovered==='sincronizar'){if(step){labels(rows());paint()}return}
@@ -453,7 +475,7 @@ document.addEventListener('input',e=>{
   }
  }
  if(key){book.borradores[key]=e.target.value;book.foco=key;save()}
- if(ref)for(const node of app.querySelectorAll('[data-ref]'))if(node.dataset.ref===ref)node.textContent=e.target.value||'Aún no tienes una respuesta guardada.'
+ if(ref)for(const node of app.querySelectorAll('[data-ref]'))if(node.dataset.ref===ref)node.textContent=(e.target.dataset.note==='1'?book.notas:book.campos)[ref]||'Aún no tienes una respuesta guardada.'
 })
 let returnTo
 document.addEventListener('focusin',e=>{
@@ -462,6 +484,12 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el||!room)return
  const a=el.dataset.act
+ if(a==='caso'&&step?.preguntaHotel){
+  cambiarCaso(step)
+  paint()
+  focusField(book.foco)
+  return
+ }
  if(a==='usarModelo'&&step.usarModelo&&step.escribe==='B1.decision'){
   const campo=app.querySelector('textarea[data-key="B1.decision"]')
   if(!campo||campo.value.trim()||book.campos['B1.decision'].trim())return
@@ -501,6 +529,7 @@ document.addEventListener('click',e=>{
   if(prior===op&&s.escribe==='B1.camino')return
   if(s.escribe==='B1.camino'&&book.campos[s.escribe]&&book.campos[s.escribe]!==prior&&!confirm('¿Reemplazar lo que escribiste en tu ruta por la nueva elección?'))return
   book.elecciones[s.uid]=op
+  if(s.lunesVivo&&s.uid==='L6.01/1.1')book.notas['F2.origen']=op
   if(s.tipo==='voto1'||s.tipo==='voto2'){
    const name=s.tipo==='voto1'?'Antes':'Ahora'
    const v=book.campos['B1.vesta']||''
@@ -510,7 +539,13 @@ document.addEventListener('click',e=>{
    if(s.tipo==='voto2'&&!/reabro si/i.test(book.campos['B1.vesta']))book.campos['B1.vesta']+='\nReabro si '
   }else if(s.escribe==='B1.camino')book.campos[s.escribe]=op
   save();paint()
-  if(s.tipo==='voto2'&&$('#resp')){
+  if(s.lunesVivo&&(s.tipo==='voto1'||s.tipo==='voto2')&&$('#resp')){
+   const input=$('#resp')
+   const pos=s.tipo==='voto2'?input.value.lastIndexOf('\nReabro si '):-1
+   input.focus({preventScroll:true})
+   input.setSelectionRange(pos<0?input.value.length:pos,pos<0?input.value.length:pos)
+   input.scrollIntoView({block:'nearest'})
+  }else if(s.tipo==='voto2'&&$('#resp')){
    const pos=$('#resp').value.lastIndexOf('\nReabro si ')
    if(pos>0)$('#resp').setSelectionRange(pos,pos)
   }

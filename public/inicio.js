@@ -15,11 +15,19 @@ function guionPrivado(clave,activo){
  panel.className='frame avisoGuion'
  app.before(panel)
  if(activo){
-  panel.innerHTML='<span id="guionActivo" role="status">Guion actualizado · Gemini Enterprise</span><button type="button" aria-label="Cerrar aviso">×</button>'
+  panel.innerHTML='<span id="guionActivo" role="status">Guion actualizado · Lunes en vivo</span><button type="button" aria-label="Cerrar aviso">×</button>'
+  try{
+   if(sessionStorage.getItem('sala.recienActualizada')){
+    sessionStorage.removeItem('sala.recienActualizada')
+    const aviso=document.createElement('span')
+    aviso.textContent='Si ya estaban abiertas, guarda los apuntes y recarga las ventanas de Proyección y Sesión.'
+    panel.querySelector('button').before(aviso)
+   }
+  }catch{}
   panel.querySelector('button').onclick=()=>panel.remove()
   return
  }
- panel.innerHTML='<button type="button" class="outline">Actualizar guion privado</button><input hidden type="file" id="archivoGuion" accept=".json,application/json"><span role="status">Selecciona Jorge_Actualizar_Gemini.json para activar Gemini Enterprise en las tres vistas sin cambiar de paso.</span>'
+ panel.innerHTML='<button type="button" class="outline">Actualizar guion privado</button><input hidden type="file" id="archivoGuion" accept=".json,application/json"><span role="status">Selecciona Jorge_Actualizar_Lunes.json para sincronizar las tres vistas. Se conservarán el punto equivalente y los recuentos.</span>'
  const boton=panel.querySelector('button'),campo=panel.querySelector('input'),aviso=panel.querySelector('span')
  boton.onclick=()=>campo.click()
  campo.onchange=async()=>{
@@ -29,16 +37,16 @@ function guionPrivado(clave,activo){
   boton.disabled=true
   aviso.textContent='Verificando la actualización…'
   try{
-   if(archivo.size>151000)throw Error()
+   if(archivo.size>301000)throw Error()
    const {actualizacion}=JSON.parse(await archivo.text())
    if(typeof actualizacion!=='string'||!actualizacion.length)throw Error()
    const r=await fetch('/api/sala?vista=actualizar',{method:'POST',headers:{'X-Jorge':clave,'Content-Type':'text/plain'},body:actualizacion,cache:'no-store',signal:AbortSignal.timeout(22000)})
    if(r.status===400)throw Error()
    if(!r.ok){aviso.textContent='No se pudo confirmar la actualización. Vuelve a entrar e inténtalo de nuevo.';return}
-   try{sessionStorage.setItem('sala.privada',clave)}catch{}
+   try{sessionStorage.setItem('sala.privada',clave);sessionStorage.setItem('sala.recienActualizada','1')}catch{}
    location.reload()
   }catch(e){
-   aviso.textContent=e.name==='TimeoutError'||e instanceof TypeError?'Revisa la conexión y vuelve a intentarlo.':'Selecciona Jorge_Actualizar_Gemini.json. Conserva tu archivo de acceso por separado.'
+   aviso.textContent=e.name==='TimeoutError'||e instanceof TypeError?'Revisa la conexión y vuelve a intentarlo.':'Selecciona Jorge_Actualizar_Lunes.json. Conserva tu archivo de acceso por separado.'
   }finally{boton.disabled=false}
  }
 }

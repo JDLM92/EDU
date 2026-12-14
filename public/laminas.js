@@ -2,6 +2,7 @@
 // Los números de las comparaciones proceden del texto actual, nunca de la clave.
 import {esc,flow} from './base.js'
 import {grabado,sello,sobre,operacion,servicios} from './grabados.js'
+import {demostracion} from './demostraciones.js'
 
 const tipos = new Map()
 function asignar(forma,claves) {
@@ -87,7 +88,7 @@ export function componer(s,votos){
  if(!s?.proyeccion)return ''
  if(votos)return conteo(votos)
  const {id,uid,proyeccion:t,detalle:d=''}=s
- const arte=tipos.get(uid)||tipos.get(id)
+ const arte=s.tipo==='dosOfertas'?null:tipos.get(uid)||tipos.get(id)
  const tono=tonos.get(uid)||tonos.get(id)||''
  const lineas=d.split('\n')
  const [a,b,c,e]=lineas
@@ -95,6 +96,12 @@ export function componer(s,votos){
  const titulo=h(esc(t))
  const p=html=>'<p class="datos">'+html+'</p> '
  const lam=(forma,contenido,ilustracion=arte,tema=tono)=>hoja(forma,contenido,ilustracion,tema)
+ const ejemplo=demostracion(s.tipo,d)
+ if(ejemplo){
+  const contenido=datos(lineas.slice(1))
+  const texto=titulo+pie(a)+p(s.tipo==='demo-taller'?contenido.replaceAll(' · ',parte('separa',' · ')):contenido)
+  return bloque('ed ejemplo '+ejemplo.tono,bloque('cuerpo',texto)+bloque('estampa',ejemplo.arte))
+ }
  if(s.tipo==='correo'||id==='M4a.01')return lam('correo',marca(t+(s.tipo==='correo'?' · Simulación':''),sobre)+h(esc(d)))
  if(id==='M8.10')return lam('dictamen',renglones(lineas)+titulo,uid==='M8.10/3.1'?'hotel':null)
  if(uid==='M2.02/1.2')return lam('sistema',titulo+flow(s.detalle))
@@ -151,7 +158,7 @@ export function componer(s,votos){
   const origenes=d.split(' / ')
   return lam('cotejo fuentes',titulo+bloque('pareja',lista(origenes,(v,i)=>bloque('muestra',esc(v)+(i===0?' /':'')))))
  }
- if(['L6.01','L6.02'].includes(id)&&!arte)return lam('estudio',titulo+p(datos(lineas))+alternativas(s.opciones),'capas')
+ if(['L6.01','L6.02'].includes(id)&&!arte)return lam('estudio',titulo+p(datos(lineas))+(s.tipo==='unJuicio'?'':alternativas(s.opciones)),'capas')
  if(id==='L7.01')return lam('comite',titulo+pie(a)+renglones(lineas.slice(1)))
  if(id==='L7.03'){
   return lam('expediente naves',titulo+pie(a)+p(num(b)))
@@ -160,7 +167,7 @@ export function componer(s,votos){
   const contexto=lineas.slice(0,-1).join('\n')
   return lam('expediente',titulo+pie(contexto)+p(num(lineas.at(-1))),'capas')
  }
- if(id==='L7.07')return lam('revotar',titulo+p(datos(lineas))+renglones(s.opciones),null)
+ if(id==='L7.07')return lam('revotar',titulo+p(datos(lineas))+(s.tipo==='voto2'&&d.startsWith('Esperar')?'':renglones(s.opciones)),null)
  if(uid==='M1.04/1.2'){
   return lam('cotejo fuentes',titulo+pie(a)+bloque('pareja',lista([b,c],v=>bloque('muestra',etiqueta(v)))))
  }
