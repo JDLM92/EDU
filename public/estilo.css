@@ -299,3 +299,54 @@ dialog.mapa-zoom{width:min(884px,96vw)}
 .guia-consulta p{font-size:16px}
 .guia-consulta summary{font-size:16px}
 @media(max-width:620px){.tema-cuerpo{padding:0 0 16px}.tema-ia summary{scroll-margin-top:105px;scroll-margin-bottom:120px}.guia-ia+.sticky.actions{gap:4px;padding-top:9px}}
+
+/* La misma composición que en Proyección, con reflujo vertical en el teléfono. */
+.persona .work.escucha{padding:clamp(10px,1.6vw,20px);min-height:0}
+.persona #laminaGrupo:not(:empty){border-radius:12px;overflow:hidden;isolation:isolate;outline:1px solid #192b2614}
+.persona #laminaGrupo .pantalla,.sin-lamina{width:100%;height:clamp(300px,min(50.1vw,61svh),630px)}
+.persona .sin-lamina{display:flex;align-items:center;justify-content:center;gap:12px;background:#102f2c;color:#faf8f0}
+.persona .work:not(.escucha) #laminaGrupo:not(:empty){margin-bottom:20px}
+.persona .al-pie{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin:18px auto 0;max-width:900px}
+.persona .al-pie:empty{display:none}
+.persona .al-pie>*{margin:0}
+.persona .al-pie .extra{border-block-start:1px solid var(--edge);padding:14px 0 0}
+.persona .al-pie .extra>summary{font-size:15px;color:var(--dim);padding:4px 8px}
+.persona .al-pie .extra[open]>summary{margin-bottom:12px}
+.persona .al-pie .extra summary svg:last-child{margin-left:auto}
+.persona .acciones-lamina{display:flex;flex-wrap:wrap;align-items:flex-start;gap:9px}
+.persona .acciones-lamina .canal-aula{margin:0}
+.persona .al-pie .fuente-directa{font-size:15px;font-weight:650;overflow-wrap:anywhere}
+.persona .al-pie .support{font-size:16px}
+.persona .al-pie .refs{display:grid;gap:8px}
+@media(max-width:740px){
+ .persona #laminaGrupo .pantalla,.persona .sin-lamina{height:clamp(290px,103vw,520px)}
+ .persona .al-pie{gap:12px;margin-top:14px}
+ .persona .al-pie .support{padding-inline:13px}
+ .persona .al-pie .extra>summary{padding:5px 4px}
+}
+@media(max-width:500px){
+ .persona #laminaGrupo .pantalla{height:clamp(346px,115vw,530px)}
+}
+.persona .work .editor .solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.persona .work .columns details.extra{margin-top:14px}
+.persona .work .columns details.extra summary{color:var(--dim);font-size:15px;padding-block:8px}
+.persona .work .columns details.extra summary svg{margin-left:auto}
+.persona #laminaGrupo .ed .fuente{font-size:max(14px,2em)}
+.persona #laminaGrupo .ed .firma{font-size:max(12px,1.95em)}
+@container (max-width: 475px){
+ .persona #laminaGrupo .ed.futuro .categoria{font-size:max(14px,.4em)}
+ .persona #laminaGrupo .ed.pregunta .datos{font-size:max(15px,2.9em)}
+ .persona #laminaGrupo .ed .fila{font-size:max(14px,3.15em)}
+ .persona #laminaGrupo .ed .datos .linea,.persona #laminaGrupo .ed .lateral{font-size:max(14px,1em)}
+ .persona #laminaGrupo .ed.lectura .lateral{font-size:max(14px,.6em)}
+ .persona #laminaGrupo .ed.sistema .flow>div{font-size:max(12px,1em);hyphens:auto}
+ .persona #laminaGrupo .ed .partida,.persona #laminaGrupo .ed .nota{font-size:max(14px,3.2em)}
+}
+@container (max-width: 520px){
+ .persona #laminaGrupo .ed.laboratorio .datos,.persona #laminaGrupo .ed.revision .datos{font-size:max(14px,2.8em)}
+ .persona #laminaGrupo .ed.laboratorio .factores{margin-top:2.2em;gap:1.5em}
+}
+
+.facilitador .avisoGuion{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 14px;padding:6px 0;color:var(--dim);text-align:center;font-size:14px}
+.facilitador .avisoGuion #guionActivo{font-weight:650;color:#356551}
+@media print{.facilitador .avisoGuion{display:none}}

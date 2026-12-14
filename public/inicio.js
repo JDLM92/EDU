@@ -10,18 +10,51 @@ document.body.className=route==='/proyeccion'?'proyector':route==='/jorge'?'faci
 function mensaje(titulo,nota){
  app.innerHTML='<div class="standalone">'+brand+'<h1>'+esc(titulo)+'</h1><p>'+esc(nota)+'</p></div>'
 }
+function guionPrivado(clave,activo){
+ const panel=document.createElement('div')
+ panel.className='frame avisoGuion'
+ app.before(panel)
+ if(activo){
+  panel.innerHTML='<span id="guionActivo" role="status">Guion actualizado</span><button type="button" aria-label="Cerrar aviso">×</button>'
+  panel.querySelector('button').onclick=()=>panel.remove()
+  return
+ }
+ panel.innerHTML='<button type="button" class="outline">Actualizar guion privado</button><input hidden type="file" id="archivoGuion" accept=".json,application/json"><span role="status">Selecciona Jorge_Actualizar_Guion.json para conservar el avance de la sala.</span>'
+ const boton=panel.querySelector('button'),campo=panel.querySelector('input'),aviso=panel.querySelector('span')
+ boton.onclick=()=>campo.click()
+ campo.onchange=async()=>{
+  const archivo=campo.files[0]
+  if(!archivo)return
+  campo.value=''
+  boton.disabled=true
+  aviso.textContent='Verificando la actualización…'
+  try{
+   if(archivo.size>151000)throw Error()
+   const {actualizacion}=JSON.parse(await archivo.text())
+   if(typeof actualizacion!=='string'||!actualizacion.length)throw Error()
+   const r=await fetch('/api/sala?vista=actualizar',{method:'POST',headers:{'X-Jorge':clave,'Content-Type':'text/plain'},body:actualizacion,cache:'no-store',signal:AbortSignal.timeout(22000)})
+   if(r.status===400)throw Error()
+   if(!r.ok){aviso.textContent='No se pudo confirmar la actualización. Vuelve a entrar e inténtalo de nuevo.';return}
+   try{sessionStorage.setItem('sala.privada',clave)}catch{}
+   location.reload()
+  }catch(e){
+   aviso.textContent=e.name==='TimeoutError'||e instanceof TypeError?'Revisa la conexión y vuelve a intentarlo.':'Selecciona Jorge_Actualizar_Guion.json. Conserva tu archivo de acceso por separado.'
+  }finally{boton.disabled=false}
+ }
+}
 async function autorizar(clave){
  const r=await fetch('/api/sala?vista=herramientas',{headers:{'X-Jorge':clave},cache:'no-store',signal:AbortSignal.timeout(13000)})
  if(r.status===425)return entrar('Abre tu archivo privado para activar la sala por primera vez.')
  if(r.status===401)return entrar('Revisa la clave de la sala.')
  if(r.status===503)return entrar('Revisa que Vercel Blob esté conectado con acceso privado y que la versión publicada incluya esa conexión.')
  if(!r.ok)throw Error('Problema de acceso')
- const {script,acceso}=await r.json()
+ const {script,acceso,revisionActiva}=await r.json()
  const src=script.replaceAll("from './","from '"+location.origin+"/")
  const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}))
  try{
   const {iniciar}=await import(url)
   iniciar(clave,acceso)
+  guionPrivado(clave,revisionActiva)
  }finally{URL.revokeObjectURL(url)}
 }
 function entrar(msg=''){

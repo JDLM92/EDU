@@ -1,3 +1,4 @@
+import {componer,encuadrar} from './laminas.js'
 import {accesoIA,abrirGuia} from './guia-ia.js'
 import {practica} from './practica.js'
 import {sondeo} from './sondeo.js'
@@ -20,6 +21,7 @@ const rootNav=()=>`<header class="top"><div class="frame head">${brand}<nav aria
 function focusField(key){
  const inputs=[...app.querySelectorAll('textarea')]
  const target=inputs.find(el=>el.dataset.key===key||el.dataset.draft===key)||$('#resp')||$('#respnota')||$('#borrador')
+ if(target?.closest('details.extra'))target.closest('details.extra').open=true
  target?.focus({preventScroll:true})
 }
 function start(){
@@ -37,7 +39,7 @@ function start(){
 }
 function receive(next){
  if(next.bienvenida){
-  clearTimeout(t);close();room=null;step=null;follow=true;off=false
+  clearTimeout(t);encuadrar(null);close();room=null;step=null;follow=true;off=false
   app.innerHTML=`<section class="standalone sala-espera">${brand}
     <div class="eyebrow">Escuela de Negocios · UDEM</div>
     <h1>Te damos la bienvenida</h1>
@@ -67,6 +69,7 @@ function receive(next){
  banner()
 }
 function banner(){
+ actualizarLamina()
  const b=$('#live');if(!b)return
  b.innerHTML=(off?'<span class="live offline">Sin conexión</span>':!follow?btn('actual','Volver al grupo','ArrowRight','primary small'):`<span class="live"><i></i>${room.pausa?'En pausa':'En sesión'}</span>`)
  const canal=$('.canal-aula')
@@ -82,13 +85,51 @@ function goto(s){
  if(!s)return
  close();step=s;follow=s.uid===live().uid;paint();window.scrollTo(0,0)
 }
-function home(){
- const read=book.elecciones[step.uid]==='leido'
- return `<article class="hero"><div class="cover" aria-hidden="true"></div><div class="letter">
- <div class="mailhead">${icon('Mail',20)} Correo recibido <span>Simulación</span></div>
- <h1>Hotel Norte</h1><div class="subject">Solicitud de servicio</div>
- ${paragraphs(step.detalle)}
- <div class="readline">${btn('read',read?'Correo leído':'Marcar como leído',read?'CircleCheck':'Check',read?'outline':'primary')} ${read?'<span>Espera la siguiente indicación.</span>':''}</div></div></article>`
+// Un mismo paso puede cambiar de escuchar a escribir. Elegir por estado,
+// después de la liberación, manteniendo una sola fuente para la lámina.
+const compartidas=new Set('L1.01/1.1 L1.05/1.1 L1.05/1.2 L2.02/1.3 L2.05/1.1 L2.08/1.1 L2.10/1.1 L2.10/1.2 L2.12/1.1 L3.01/1.1 L3.02/1.2 L3.03/1.1 L3.04/1.1 L3.05/1.1 L3.06/1.2 L3.09/1.1 L3.09/1.2 L4.02/1.1 L4.03/1.1 L4.04/1.1 L4.07/1.2 L5.02/2.2 L5.03/1.3 L5.04/1.2 L5.04/2.2 L6.06/1.1 L7.06/1.1 L9.02/1.1 L9.03/1.3 M1.02/1.2 M1.04/1.2 M1.05/1.1 M2.02/1.1 M2.02/1.2 M2.03/1.1 M4a.01/1.1 M4a.02/1.1 M4a.03/1.1 M4a.05/1.1 M4a.06/1.1 M5.02/1.1 M5.03/1.2 M5.04/1.2 M5.05/1.2 M5.06/1.2 M5.07/1.3 M6.04/1.1 M8.01/2.2 M8.01/4.1 M8.06/1.1 M8.07/1.1 M8.08/1.1 M8.09/1.1'.split(' '))
+const conFuente=new Set(['L2.10/1.2','L4.03/1.1'])
+const compartida=s=>s?.proyeccion&&compartidas.has(s.uid)
+function complementos(s){
+ const voz=['turno','defensa','chat'].includes(s.canal)?canalAula(s):''
+ const correo=s.tipo==='correo'
+ const leido=book.elecciones[s.uid]==='leido'
+ const botonLeido=correo?btn('read',leido?'Correo leído':'Marcar como leído',leido?'CircleCheck':'Check',leido?'outline':'primary','aria-pressed="'+leido+'"'):''
+ const propia=s.uid==='L1.05/1.1'&&byChoice('L1.01')
+ const pista=propia?'<p class="practica-anterior">'+icon('LockKeyhole',15)+'<span>Tu elección · '+esc(propia)+'</span></p>':practica(s)
+ const extra=k=>'<details class="extra"><summary>'+icon('BookOpen',17)+esc(k)+icon('ChevronDown',17)+'</summary>'
+ const fuentes=conFuente.has(s.uid)
+ const respaldo=reading(s)
+ const link=fuentes?s.fuentes.map(v=>'<a class="fuente-directa" href="'+esc(v.url)+'" target="_blank" rel="noreferrer">'+esc(v.titulo)+' '+icon('ArrowUpRight',16)+'</a>').join(''):''
+ const lectura=respaldo?extra(fuentes?'Consultar el extracto':'Lectura de apoyo'+(s.ficha?' · '+s.ficha:''))+(fuentes?reading({...s,fuentes:[]}):respaldo)+'</details>':''
+ const archivo=s.id==='L2.05'?accesoIA():s.uid==='L7.06/1.1'?btn('resources','Consultar F3','BookOpen','outline small'):''
+ const editor=s.nota?extra('Mi apunte en '+s.nota)+inputField(s.nota,true,'nota')+'</details>':s.escribe?extra('Revisar mi prueba')+inputField(s.escribe)+'</details>':''
+ const accesorios=botonLeido+archivo+voz
+ const ayuda=appendix(s)
+ return '<div class="al-pie">'+pista+link+(accesorios?'<div class="acciones-lamina">'+accesorios+'</div>':'')+refs(s)+editor+lectura+ayuda+controls(s)+'</div>'
+}
+function escucha(s){
+ return '<article class="work escucha" data-step="'+esc(s.id)+'" data-uid="'+esc(s.uid)+'"><section id="laminaGrupo" aria-label="Presentación" aria-live="polite"></section>'+complementos(s)+'</article>'
+}
+// Los totales aparecen solo por indicación de Jorge. Actualizar únicamente la
+// lámina, sin rehacer el campo que el participante pueda estar utilizando.
+function actualizarLamina(){
+ const zona=$('#laminaGrupo')
+ if(!zona){encuadrar(null);return}
+ const actual=step.uid===live().uid
+ const recuentos=actual&&room.recuentos
+ const oculta=actual&&room.negro
+ const huella=JSON.stringify([step.uid,oculta,recuentos])
+ if(zona.dataset.estado===huella)return
+ zona.dataset.estado=huella
+ if(oculta){
+  encuadrar(null)
+  zona.innerHTML=compartida(step)?'<div class="sin-lamina">'+icon('Monitor',26)+'<span>Presentación en pausa</span></div>':''
+  return
+ }
+ if(!compartida(step)&&!recuentos){encuadrar(null);zona.replaceChildren();return}
+ zona.innerHTML='<div class="pantalla" data-uid="'+esc(step.uid)+'">'+componer(step,recuentos)+'</div>'
+ encuadrar(zona.firstElementChild)
 }
 function answers(k){
  const t=book.campos[k]
@@ -175,9 +216,31 @@ function query(s){
 }
 function appendix(s){
  if(!s.apoyo)return ''
+ if(s.uid==='L2.02/1.1')s={...s,apoyo:['¿Qué semana quedó fuera del ajuste del pronóstico?',s.apoyo[1]]}
  return `<details class="support"><summary>${icon('Lightbulb',19)} Apoyo y reto <span>${icon('ChevronDown')}</span></summary><p>${esc(s.apoyo[0])}</p><h4>Si terminaste antes</h4><p>${esc(s.apoyo[1])}</p></details>`
 }
+// Una consigna de trabajo. Los detalles que solo repiten el enunciado
+// siguen disponibles en la ficha. Conservar los originales y los estímulos.
+const consignas={
+ 'L1.01/1.2':'Elige una opción en privado. Todavía no necesitas hacer cuentas.',
+ 'L1.02/1.1':'Sigue con el hotel o elige una decisión de tu área. Escribe una frase antes de consultar a la IA. Usa solo información pública o ficticia.',
+ 'L1.03/1.1':'Escribe la decisión como una pregunta. Deja intacta tu primera respuesta.',
+ 'L1.04/1.1':'',
+ 'L2.02/1.1':'Elige una semana en privado. Si quieres explicar tu elección, pide la palabra en Zoom.',
+ 'L8.04/1.1':'Indica título, fecha y sección. Cita el dato o el pasaje y aclara si usaste una simulación o queda una fuente pendiente.',
+ 'L8.04/1.2':'Incluye lo que pediste y la operación con unidades o el pasaje que cotejaste. Si trabajaste sin IA, explica cómo lo verificaste.',
+ 'M3.02/1.1':'Relee la relación que te dejó dudas. Registra un hecho que pueda afectarla, quién lo documentó, dónde y cuándo.',
+ 'M5.08/1.1':'Al final de tu prueba, anota el puesto de la persona que podría aclarar lo que tus registros dejan abierto.'
+}
+const sinCartela=new Set(['L1.03/1.1','L8.04/1.1','L8.04/1.2','L8.04/1.3','M3.02/1.1','M3.02/1.2','M3.04/1.1'])
+const ampliar=new Set(['L2.01/1.1','L2.02/1.1','L2.02/1.2','L2.03/1.1','M3.02/1.1','M4b.06/1.1'])
+function consigna(s){
+ const texto=consignas[s.uid]??s.individual
+ return texto?paragraphs(texto):''
+}
+
 function detail(s){
+ if(sinCartela.has(s.uid))return ''
  if(s.tipo==='cambio')return ''
  if(s.id==='M8.03')return '<h3>Actividad de 20 minutos para tus estudiantes</h3><div class="timebar">'+s.detalle.split(' / ').map(t=>'<div><b>'+esc(t.split(' ')[0])+' min</b> '+esc(t.split(' ').slice(1).join(' '))+'</div>').join('')+'</div>'
  if(s.uid==='M2.02/1.2')return flow(s.detalle)+'<p>'+esc(s.proyeccion)+'</p>'
@@ -210,6 +273,7 @@ function activity(s){
  let editor='',routeUI=''
  const k=field(s)
  if(k)editor=inputField(k)
+ if(k&&book.titulos[k]===s.titulo)editor=editor.replace('<label for="resp"','<label class="solo-lector" for="resp"')
  if(s.nota)editor+=inputField(s.nota,true,'nota')
  routeUI=routes(s)
  if(s.uid==='M7.01/1.4')editor+=inputsForTrial()
@@ -219,11 +283,12 @@ function activity(s){
  }
  if((s.id==='L1.02'||s.uid==='L1.05/1.1')&&byChoice('L1.01'))routeUI+='<p class="notice">Tu elección para Hotel Norte · '+esc(byChoice('L1.01'))+'</p>'
  if(s.id==='M8.10'&&s.tramo==='M8.10/3')editor+=`<div class="compare">${['B1.primera','B3.final'].map((f,j)=>`<div><h3>${j?'Martes':'Lunes'}</h3><p class="pre" data-ref="${f}">${esc(book.campos[f]||'Sin dictamen')}</p></div>`).join('')}</div>`
- const see=reading(s)
+ const pasaje=reading(s)
+ const see=ampliar.has(s.uid)&&pasaje?'<details class="extra"><summary>Leer la ficha '+esc(s.ficha)+' '+icon('ChevronDown',16)+'</summary>'+pasaje+'</details>':pasaje
  const wide=s.id==='M8.05'||(editor&&see&&s.id.startsWith('M4b'))
- return `<article data-step="${s.id}" class="work ${wide?'double':''}"><div class="intro">
+ return `<article data-step="${s.id}" class="work ${wide?'double':''}">${s.id==='L7.07'||s.id==='M1.01'?'<section id="laminaGrupo" aria-live="polite" aria-label="Recuentos del comité"></section>':''}<div class="intro">
  <div class="eyebrow">${s.id==='L1.04'?'Punto de partida':esc(s.actividad)} ${s.ficha?'· '+esc(s.ficha):''}</div>
- <h1>${esc(s.titulo)}</h1>${canalAula(s)}${paragraphs(s.individual)}
+ <h1>${esc(s.titulo)}</h1>${s.id==='L1.04'?'':canalAula(s)}${consigna(s)}
  ${s.id==='L2.05'?`<div class="acceso-ia">${accesoIA()}<small>Lectura opcional · F1</small></div>`:''}</div>
  ${s.id==='L1.04'?sondeo(s,room):`<div class="columns"><section>${routeUI}${s.uid==='L2.02/1.1'?`<p class="pregunta-semana">${esc(s.proyeccion)}</p>${practica(s)}${see}`:` ${detail(s)}${choices(s)}${see}${practica(s)}`}${query(s)}${wide?'':editor}${controls(s)}</section>
  <aside>${wide?editor:''}${refs(s)}${appendix(s)}${s.ficha||s.consulta?btn('resources','Lecturas y consultas','BookOpen','outline'):''}</aside></div>`}
@@ -235,7 +300,7 @@ function paint(){
  app.innerHTML=rootNav()+`<div class="frame content"><section class="meta"><div class="date"><b>Jornada 0${s.jornada==='Lunes'?1:2}</b><span></span>${day(s)}</div>
  <div class="room"><span id="live"></span></div></section>
  <div id="warn" hidden></div><div id="interrupt" role="status"></div>
- ${s.tipo==='correo'?home():activity(s)}
+ ${compartida(s)?escucha(s):activity(s)}
  <div class="under">${s.tipo==='correo'?`<div class="lockline">${icon('LockKeyhole',17)} Tu trabajo se guarda en este navegador.</div><div class="actions">${btn('import','Recuperar copia','Upload','textbtn')}</div>`:`<div class="actions">${here()>0?btn('previous','Anterior','ChevronLeft','soft small'):''}${btn('timeline','Pasos de la sesión','ListChecks','soft small')}</div><div data-save>${status()}</div>`}</div>
  <footer><span>Escuela de Negocios · UDEM</span>${btn('about','Acerca del taller','CircleHelp','textbtn small')}<span>Jorge De la Mora</span></footer></div>`
  banner()
