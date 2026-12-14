@@ -1,0 +1,57 @@
+.sondeo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(22px, 4vw, 54px);
+  align-items: start;
+  margin-top: 28px;
+  container-type: inline-size;
+}
+.sondeo-uso, .sondeo-voto { min-width: 0; margin: 0; border: 0; padding: 0; }
+.sondeo-uso legend, .sondeo-voto h2 label {
+  display: block;
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  font: 560 clamp(23px, 2vw, 29px)/1.13 var(--serif);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.sondeo p { margin: 10px 0 0; font-size: 15px; line-height: 1.45; color: var(--dim); }
+.sondeo-lista { margin-top: 17px; display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sondeo-lista label {
+  display: flex; align-items: center; gap: 11px;
+  min-height: 54px; margin: 0; padding: 11px 13px; cursor: pointer;
+  font-size: 15px; line-height: 1.35; font-weight: 560;
+  border: 1px solid #c7d0c3; border-radius: 10px; background: #fffefa;
+  transition: background-color .15s, border-color .15s;
+}
+.sondeo-lista input[type="checkbox"] {
+  flex: 0 0 auto; width: 19px; height: 19px; padding: 0; margin: 0;
+  accent-color: #28543f; cursor: pointer;
+}
+.sondeo-lista label:last-child { color: var(--dim); border-style: dashed; }
+.sondeo-lista label:hover { border-color: #718875; }
+.sondeo-lista label:has(input:checked) {
+  color: #173e2c; border-color: #64846b; background: #eaf2e4;
+}
+.sondeo-lista label:has(input:focus-visible) { outline: 3px solid #396652; outline-offset: 2px; }
+.sondeo-voto { background: #f0f2e9; border-radius: 15px; padding: clamp(20px, 2.4vw, 32px); }
+.sondeo-voto .eyebrow { color: #395446; margin-bottom: 11px; }
+.sondeo-accion { display: flex; align-items: stretch; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.sondeo-accion select { flex: 1 1 220px; width: 100%; max-width: 100%; font-size: 16px; padding: 10px; min-height: 47px; }
+.sondeo-accion button { flex: 1 0 auto; }
+.sondeo-accion button:disabled { opacity: 1; background: #d9dfd1; color: #526050; }
+.sondeo-voto [role="status"] { min-height: 1.45em; color: #244b35; font-weight: 600; font-size: 14px; }
+.sondeo-voto [role="status"].error { color: #8e341f; }
+@media (max-width: 900px) {
+  .sondeo { grid-template-columns: minmax(0,1fr); gap: 22px; }
+}
+@container (max-width: 445px) {
+  .sondeo-lista { grid-template-columns: 1fr; gap: 6px; }
+  .sondeo-lista label { min-height: 46px; }
+}
+
+.sondeo-ir { display: none; }
+@media (max-width: 900px) {
+  .sondeo-ir { display: inline-flex; justify-self: start; text-align: left; }
+}

@@ -1,0 +1,79 @@
+import {app,brand,icon,esc,grupo} from './base.js'
+const route=location.pathname.replace(/\/$/,'')
+window.addEventListener('hashchange',()=>{
+ const nuevo=new URLSearchParams(location.hash.slice(1)).get('taller')
+ if(nuevo && nuevo!==grupo)location.reload()
+})
+document.body.className=route==='/proyeccion'?'proyector':route==='/jorge'?'facilitador':'persona'
+function mensaje(titulo,nota){
+ app.innerHTML='<div class="standalone">'+brand+'<h1>'+esc(titulo)+'</h1><p>'+esc(nota)+'</p></div>'
+}
+async function autorizar(clave){
+ const r=await fetch('/api/sala?vista=herramientas',{headers:{'X-Jorge':clave},cache:'no-store',signal:AbortSignal.timeout(13000)})
+ if(r.status===425)return entrar('Abre tu archivo privado para activar la sala por primera vez.')
+ if(r.status===401)return entrar('Revisa la clave de la sala.')
+ if(r.status===503)return entrar('Revisa que Vercel Blob esté conectado con acceso privado y que la versión publicada incluya esa conexión.')
+ if(!r.ok)throw Error('Problema de acceso')
+ const {script,acceso}=await r.json()
+ const src=script.replaceAll("from './","from '"+location.origin+"/")
+ const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}))
+ try{
+  const {iniciar}=await import(url)
+  iniciar(clave,acceso)
+ }finally{URL.revokeObjectURL(url)}
+}
+function entrar(msg=''){
+ try{sessionStorage.removeItem('sala.privada')}catch{}
+ mensaje('Facilitación privada','Abre tu archivo de acceso para entrar en la consola. En Zoom comparte únicamente la ventana Proyección.')
+ app.firstElementChild.insertAdjacentHTML('beforeend',`
+ <div class="stack">
+  <input type="file" id="archivoTaller" accept=".json,application/json" hidden>
+  <button class="primary" type="button" id="abrirArchivo">${icon('LockKeyhole')} Abrir mi archivo privado</button>
+  <p role="alert" id="mensajeAcceso">${esc(msg)}</p>
+  <p>Elige <b>Jorge_Abrir_Taller.json</b>. La primera vez se guarda una copia cifrada del curso en el almacenamiento privado del proyecto. Conserva el archivo solo para ti.</p>
+  <details><summary>Ya activé esta sala</summary>
+  <form id="login"><label for="access">Clave de Jorge</label><input type="password" autocomplete="current-password" required id="access"><button class="outline">Entrar con clave</button></form>
+  </details>
+ </div>`)
+ const archivo=document.getElementById('archivoTaller'),boton=document.getElementById('abrirArchivo')
+ boton.onclick=()=>archivo.click()
+ archivo.onchange=async()=>{
+  if(!archivo.files.length)return
+  boton.disabled=true;boton.textContent='Preparando la sala…'
+  try{
+   const f=archivo.files[0]
+   if(f.size>310000)throw Error()
+   const {clave,paquete}=JSON.parse(await f.text())
+   if(!/^[a-zA-Z0-9_-]{24}$/.test(clave)||typeof paquete!=='string')throw Error()
+   const r=await fetch('/api/sala?vista=activar',{method:'POST',headers:{'Content-Type':'application/json','X-Jorge':clave},body:paquete,cache:'no-store',signal:AbortSignal.timeout(20000)})
+   if(r.status===503)return entrar('Verifica que el proyecto tenga Vercel Blob privado conectado a Production y que se haya desplegado después de conectarlo.')
+   if(!r.ok)throw Error()
+   await autorizar(clave)
+  }catch{entrar('No se pudo abrir la sala. Revisa la conexión y usa el archivo privado original de esta edición.')}
+ }
+ const form=document.getElementById('login')
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const clave=document.getElementById('access').value.trim()
+  if(!clave)return
+  const b=form.querySelector('button')
+  b.disabled=true;b.textContent='Entrando…'
+  try{await autorizar(clave)}catch{entrar('No se pudo abrir la consola. Revisa la conexión e inténtalo de nuevo.')}
+ }
+}
+async function abrir(){
+ if(route==='/jorge'){
+  document.title='Facilitación privada · Futuros Estratégicos'
+  let clave='';try{clave=sessionStorage.getItem('sala.privada')||''}catch{}
+  if(!clave)return entrar()
+  try{await autorizar(clave)}catch{entrar('Revisa la conexión y vuelve a entrar.')}
+  return
+ }
+ if(!grupo){
+  mensaje('Taller para docentes','Abre el enlace completo que comparte Jorge en Zoom para entrar a la sesión.')
+  return
+ }
+ if(route==='/proyeccion')await import('./proyeccion.js')
+ else await import('./persona.js')
+}
+abrir().catch(()=>mensaje('No se pudo abrir el taller','Comprueba tu conexión y vuelve a abrir el enlace de la sesión.'))

@@ -1,0 +1,51 @@
+.practica,.practica-anterior {
+  color:var(--ink);
+  border-top:1px solid var(--line);
+  margin-top:22px;
+  padding-top:16px;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.practica {display:grid;gap:14px}
+.practica-titulo,.practica-anterior {display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim)}
+.practica-titulo {font-weight:650}
+.practica-titulo svg,.practica-anterior svg {flex:none}
+.practica fieldset {min-width:0;margin:0;border:0;padding:0}
+.practica legend,.practica-campo {padding:0;font:650 16px/1.4 var(--sans);color:var(--ink);display:block}
+.practica .practica-campo input {display:block;width:100%;min-height:46px;margin-top:6px;padding:10px 12px;font:450 16px/1.4 var(--sans)}
+.practica-par>div {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));margin-top:6px}
+.practica-par .practica-campo {font-size:14px;color:var(--dim);min-width:0}
+.practica-opciones {display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.practica-opciones label {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-width:0;
+  padding:9px 13px;
+  min-height:46px;
+  border-radius:9px;
+  background:var(--light);
+  border:1px solid #a3b1a6;
+  font:560 16px/1.35 var(--sans);
+  cursor:pointer;
+}
+.practica-opciones input[type=radio] {
+  appearance:auto;
+  width:19px;
+  height:19px;
+  margin:0;
+  padding:0;
+  flex:none;
+  cursor:pointer;
+  accent-color:var(--accent);
+}
+.practica-opciones label:has(:checked) {background:var(--pale);border-color:var(--ink)}
+.practica-opciones label:has(:focus-visible) {outline:2px solid var(--ink);outline-offset:2px}
+.practica-opciones label:hover {border-color:var(--ink)}
+.practica-vinculada {gap:8px}
+.practica-vinculada .practica-opciones {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+.practica-vinculada .practica-opciones label:has(:disabled) {color:var(--dim);background:#f1f3eb;border-color:var(--line);cursor:not-allowed}
+.practica-vinculada input:disabled {cursor:not-allowed}
+.practica-vinculada small {font-size:14px;line-height:1.5;color:var(--dim)}
+.practica [data-save] {min-height:20px;font-size:14px}
+@media print { .practica,.practica-anterior {display:none} }

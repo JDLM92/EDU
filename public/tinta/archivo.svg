@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="900" viewBox="0 0 720 900" aria-hidden="true">
+<rect x="0" y="0" width="720" height="900" fill="#ed633e"/>
+<path fill="#c14429" d="M0 0H374L720 332V899H329L0 646Z"/>
+<g transform="rotate(14 362 486)">
+<rect x="127" y="189" width="526" height="678" fill="#102f2c"/>
+<rect x="92" y="161" width="502" height="615" fill="#529686"/>
+<rect x="109" y="183" width="459" height="567" fill="#a7c8b7"/>
+<rect x="139" y="208" width="388" height="9" fill="#22584f"/>
+<rect x="139" y="242" width="355" height="9" fill="#22584f"/>
+<rect x="139" y="276" width="322" height="9" fill="#22584f"/>
+<rect x="139" y="310" width="388" height="9" fill="#22584f"/>
+<rect x="139" y="344" width="355" height="9" fill="#22584f"/>
+<rect x="139" y="378" width="322" height="9" fill="#22584f"/>
+<rect x="139" y="412" width="388" height="9" fill="#22584f"/>
+<rect x="139" y="446" width="355" height="9" fill="#22584f"/>
+<rect x="139" y="480" width="322" height="9" fill="#22584f"/>
+<rect x="139" y="514" width="388" height="9" fill="#22584f"/>
+<rect x="139" y="548" width="355" height="9" fill="#22584f"/>
+<rect x="139" y="582" width="322" height="9" fill="#22584f"/>
+<rect x="139" y="616" width="388" height="9" fill="#22584f"/>
+<rect x="139" y="650" width="355" height="9" fill="#22584f"/>
+</g>
+<g transform="rotate(3 327 458)">
+<rect x="121" y="131" width="490" height="613" fill="#22584f"/>
+<rect x="121" y="142" width="487" height="601" fill="#f7f2e5"/>
+<rect x="142" y="182" width="424" height="10" fill="#468373"/>
+<rect x="142" y="226" width="408" height="10" fill="#468373"/>
+<rect x="142" y="270" width="424" height="10" fill="#468373"/>
+<rect x="142" y="314" width="408" height="10" fill="#468373"/>
+<rect x="142" y="358" width="424" height="10" fill="#468373"/>
+<rect x="142" y="402" width="408" height="10" fill="#468373"/>
+<rect x="142" y="446" width="424" height="10" fill="#468373"/>
+<rect x="142" y="490" width="408" height="10" fill="#468373"/>
+<rect x="142" y="534" width="424" height="10" fill="#468373"/>
+<rect x="142" y="578" width="408" height="10" fill="#468373"/>
+<rect x="142" y="622" width="424" height="10" fill="#468373"/>
+<rect x="142" y="666" width="408" height="10" fill="#468373"/>
+</g>
+<g transform="rotate(-11 340 443)">
+<path fill="#22584f" d="M89 133H524L580 186V779H89Z"/>
+<path fill="#f7f2e5" d="M89 115H524L580 170V761H89Z"/>
+<path fill="#a7c8b7" d="M524 115V170H580Z"/>
+<path fill="#d8e3cf" d="M524 170L580 225V170Z"/>
+<rect x="127" y="157" width="232" height="22" fill="#102f2c"/>
+<rect x="127" y="193" width="120" height="9" fill="#529686"/>
+<rect x="127" y="227" width="414" height="3" fill="#102f2c"/>
+<rect x="127" y="692" width="414" height="3" fill="#22584f"/>
+<rect x="127" y="711" width="62" height="8" fill="#22584f"/>
+<rect x="456" y="711" width="85" height="8" fill="#a7c8b7"/>
+<rect x="127" y="255" width="406" height="13" fill="#22584f"/>
+<rect x="127" y="293" width="370" height="13" fill="#22584f"/>
+<rect x="127" y="331" width="414" height="13" fill="#22584f"/>
+<rect x="127" y="369" width="373" height="13" fill="#22584f"/>
+<rect x="123" y="398" width="393" height="31" fill="#ffbe36"/>
+<rect x="127" y="407" width="382" height="13" fill="#102f2c"/>
+<rect x="127" y="445" width="357" height="13" fill="#22584f"/>
+<rect x="127" y="483" width="399" height="13" fill="#22584f"/>
+<rect x="127" y="521" width="233" height="13" fill="#22584f"/>
+<rect x="127" y="559" width="411" height="13" fill="#22584f"/>
+<rect x="127" y="597" width="302" height="13" fill="#22584f"/>
+<rect x="127" y="655" width="115" height="10" fill="#22584f"/>
+<ellipse cx="341" cy="467" rx="182" ry="182" fill="#a7c8b7"/>
+<defs><clipPath id="shadow"><path d="M159 467a182 182 0 1 0 364 0a182 182 0 1 0 -364 0"/></clipPath></defs><g clip-path="url(#shadow)">
+<rect x="127" y="255" width="406" height="13" fill="#102f2c"/>
+<rect x="127" y="293" width="370" height="13" fill="#102f2c"/>
+<rect x="127" y="331" width="414" height="13" fill="#102f2c"/>
+<rect x="127" y="369" width="373" height="13" fill="#102f2c"/>
+<rect x="127" y="407" width="382" height="13" fill="#102f2c"/>
+<rect x="127" y="445" width="357" height="13" fill="#102f2c"/>
+<rect x="127" y="483" width="399" height="13" fill="#102f2c"/>
+<rect x="127" y="521" width="233" height="13" fill="#102f2c"/>
+<rect x="127" y="559" width="411" height="13" fill="#102f2c"/>
+<rect x="127" y="597" width="302" height="13" fill="#102f2c"/>
+</g>
+<path fill="#22584f" d="M353 570L445 527 570 761H491Z"/>
+</g>
+<g transform="rotate(-37 312 394)">
+<rect x="277" y="562" width="70" height="296" rx="27" fill="#102f2c"/>
+<rect x="285" y="574" width="27" height="270" rx="12" fill="#22584f"/>
+<rect x="273" y="561" width="78" height="57" rx="6" fill="#ffbe36"/>
+<rect x="326" y="561" width="25" height="57" fill="#df832a"/>
+<rect x="281" y="562" width="9" height="54" fill="#f7f2e5"/>
+<rect x="273" y="620" width="78" height="17" fill="#ed633e"/>
+</g>
+<circle cx="312" cy="394" r="184" fill="#102f2c"/>
+<circle cx="312" cy="390" r="174" fill="#22584f"/>
+<circle cx="312" cy="392" r="155" fill="#102f2c"/>
+<circle cx="312" cy="394" r="145" fill="#fff9e9"/>
+<defs><clipPath id="lens"><path d="M167 394a145 145 0 1 0 290 0a145 145 0 1 0 -290 0"/></clipPath></defs><g clip-path="url(#lens)">
+<g transform="rotate(-11 312 394)">
+<path fill="#ffbe36" d="M123 361Q307 353 508 361V424Q298 430 123 424Z"/>
+<path fill="#102f2c" d="M142 245 q157 9 337 0v26q-165 9 -337 0Z"/>
+<path fill="#102f2c" d="M142 313 q157 6 337 0v26q-165 6 -337 0Z"/>
+<path fill="#102f2c" d="M142 381 q157 0 337 0v26q-165 0 -337 0Z"/>
+<path fill="#102f2c" d="M142 449 q157 -6 337 0v26q-165 -6 -337 0Z"/>
+<path fill="#102f2c" d="M142 517 q157 -9 337 0v26q-165 -9 -337 0Z"/>
+<path fill="#ffffff" d="M142 407L385 230H424L162 444Z"/>
+</g>
+</g>
+<path fill="none" stroke="#a7c8b7" stroke-width="6" stroke-linecap="round" d="M157 431A164 164 0 0 1 239 247"/>
+<path fill="none" stroke="#529686" stroke-width="5" stroke-linecap="round" d="M461 338A161 161 0 0 1 426 506"/>
+<path fill="none" stroke="#f7f2e5" stroke-width="11" stroke-linecap="round" d="M212 337Q234 283 297 280"/>
+</svg>
