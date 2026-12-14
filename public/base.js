@@ -39,8 +39,12 @@ export const grupo=(()=>{
 let canal
 try{canal=new BroadcastChannel('udem.sala.actualizar')}catch{}
 export function avisar(){canal?.postMessage('consultar')}
+const codigoTemporal=new URLSearchParams(location.search).get('temporal')
+export const temporal=/^[0-9a-f]{32}$/.test(codigoTemporal||'')?codigoTemporal:''
+export const rutaSala=vista=>'/api/sala?vista='+vista+(temporal?'&temporal='+temporal:'')
 export function sync(view,ondata,onerror,getKey=()=>'',blocked=()=>false){
  let busy=false,again=false,tag='',prior,versionRecibida=-1
+ let proximo=0,fallos=0
  async function read(){
   if(busy||blocked())return
   busy=true
@@ -49,10 +53,11 @@ export function sync(view,ondata,onerror,getKey=()=>'',blocked=()=>false){
    if(getKey())headers['X-Jorge']=getKey();else headers['X-Grupo']=grupo
    // El primer estado privado incluye el guion entero. El límite abarca también la descarga.
    const limite=view==='jorge'&&(!tag||prior===false)?25000:5500
-   const res=await fetch('/api/sala?vista='+view,{headers,cache:'no-store',signal:AbortSignal.timeout(limite)})
-   if(res.status===304){if(prior===false){tag='';prior=true}return}
+   const res=await fetch(rutaSala(view),{headers,cache:'no-store',signal:AbortSignal.timeout(limite)})
+   if(res.status===304){proximo=fallos=0;if(prior===false){tag='';prior=true}return}
    if(!res.ok)throw Object.assign(new Error('Sin acceso'),{status:res.status})
    const data=await res.json()
+   proximo=fallos=0
    // Otra instancia puede conservar una lectura anterior. Incluso al regresar
    // a un paso, una orden real de Jorge siempre aumenta la versión de sala.
    if(data.version<versionRecibida)return
@@ -62,13 +67,19 @@ export function sync(view,ondata,onerror,getKey=()=>'',blocked=()=>false){
     tag=res.headers.get('ETag');prior=true
    }
   }catch(err){
+   fallos=Math.min(5,fallos+1)
+   proximo=Date.now()+Math.min(30000,1500*2**(fallos-1))
    if(prior!==false||err.status===401||(view==='jorge'&&versionRecibida<0))onerror(err)
    prior=false
   }
   finally{busy=false;if(again){again=false;read()}}
  }
  canal?.addEventListener('message',ev=>{if(ev.data==='consultar'){if(busy)again=true;else read()}})
- read();setInterval(read,1900);window.addEventListener('online',read)
+ read();setInterval(()=>{
+  if(Date.now()<proximo)return
+  if(document.hidden&&view!=='proyeccion')return
+  read()
+ },1900);window.addEventListener('online',read)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)read()})
  return ()=>{tag='';if(busy)again=true;else read()}
 }

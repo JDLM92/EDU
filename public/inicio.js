@@ -1,4 +1,5 @@
-import {app,brand,icon,esc,grupo} from './base.js'
+import {app,brand,icon,esc,grupo,rutaSala,temporal} from './base.js'
+import {motivo,opcionTemporal,crearRespaldo,volverTemporal,adaptarTemporal} from './respaldo.js'
 const ruta=location.pathname.replace(/\/$/,'')
 const entrada=new URLSearchParams(location.search).get('vista')
 const route=ruta||(entrada==='facilitacion'?'/jorge':entrada==='proyeccion'?'/proyeccion':'')
@@ -14,6 +15,10 @@ function guionPrivado(clave,activo){
  const panel=document.createElement('div')
  panel.className='frame avisoGuion'
  app.before(panel)
+ if(temporal){
+  panel.innerHTML='<span id="guionActivo" role="status">Sala temporal · Lunes V5 · Usa el enlace de «Sala» y exporta las notas.</span>'
+  return
+ }
  if(activo){
   panel.innerHTML='<span id="guionActivo" role="status">Guion actualizado · Lunes · Revisión 5</span><button type="button" aria-label="Cerrar aviso">×</button>'
   try{
@@ -51,13 +56,13 @@ function guionPrivado(clave,activo){
  }
 }
 async function autorizar(clave){
- const r=await fetch('/api/sala?vista=herramientas',{headers:{'X-Jorge':clave},cache:'no-store',signal:AbortSignal.timeout(25000)})
+ const r=await fetch(rutaSala('herramientas'),{headers:{'X-Jorge':clave},cache:'no-store',signal:AbortSignal.timeout(25000)})
  if(r.status===425)return entrar('Abre tu archivo privado para activar la sala por primera vez.')
  if(r.status===401)return entrar('Revisa la clave de la sala.')
- if(r.status===503)return entrar('Revisa que Vercel Blob esté conectado con acceso privado y que la versión publicada incluya esa conexión.')
+ if(r.status===503)return entrar(temporal?'La sala temporal no está disponible. Usa el respaldo sin conexión.':motivo((await r.json()).causa),true)
  if(!r.ok)throw Error('Problema de acceso')
  const {script,acceso,revisionActiva}=await r.json()
- const src=script.replaceAll("from './","from '"+location.origin+"/")
+ const src=adaptarTemporal(script).replaceAll("from './","from '"+location.origin+"/")
  const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}))
  try{
   const {iniciar}=await import(url)
@@ -66,7 +71,8 @@ async function autorizar(clave){
   guionPrivado(clave,revisionActiva)
  }finally{URL.revokeObjectURL(url)}
 }
-function entrar(msg=''){
+function entrar(msg='',fallo=false){
+ if(temporal)return volverTemporal(autorizar,msg)
  try{sessionStorage.removeItem('sala.privada')}catch{}
  mensaje('Facilitación privada','Abre tu archivo de acceso para entrar en la consola. En Zoom comparte únicamente la ventana Proyección.')
  app.firstElementChild.insertAdjacentHTML('beforeend',`
@@ -75,6 +81,7 @@ function entrar(msg=''){
   <button class="primary" type="button" id="abrirArchivo">${icon('LockKeyhole')} Abrir mi archivo privado</button>
   <p role="alert" id="mensajeAcceso">${esc(msg)}</p>
   <small role="status" id="servicioSala">Comprobando conexión…</small>
+  <div id="alternativa" ${fallo?'':'hidden'}>${opcionTemporal}</div>
   <p>Elige <b>Jorge_Abrir_Taller.json</b>. La primera vez se guarda una copia cifrada del curso en el almacenamiento privado del proyecto. Conserva el archivo solo para ti.</p>
   <details><summary>Ya activé esta sala</summary>
   <form id="login"><label for="access">Clave de Jorge</label><input type="password" autocomplete="current-password" required id="access"><button class="outline">Entrar con clave</button></form>
@@ -83,8 +90,15 @@ function entrar(msg=''){
  const archivo=document.getElementById('archivoTaller'),boton=document.getElementById('abrirArchivo')
  const estado=document.getElementById('servicioSala')
  fetch('/api/sala?vista=estado',{cache:'no-store',signal:AbortSignal.timeout(9000)})
-  .then(r=>r.json()).then(d=>{estado.textContent=d.disponible?'Conexión con la sala disponible.':'Revisa la conexión de Vercel Blob antes de comenzar.'})
-  .catch(()=>{estado.textContent='No se pudo comprobar la conexión. Vuelve a cargar la página.'})
+  .then(r=>r.json()).then(d=>{
+   if(d.disponible){estado.textContent='Conexión con el material disponible.';return}
+   estado.textContent=fallo?'La sala temporal es independiente de la principal.':motivo(d.causa)
+   if(estado.isConnected)document.getElementById('alternativa').hidden=false
+  })
+  .catch(()=>{
+   estado.textContent='No se pudo comprobar la conexión. Conserva tu archivo de acceso.'
+   if(estado.isConnected)document.getElementById('alternativa').hidden=false
+  })
  boton.onclick=()=>archivo.click()
  archivo.onchange=async()=>{
   if(!archivo.files.length)return
@@ -95,7 +109,7 @@ function entrar(msg=''){
    const {clave,paquete}=JSON.parse(await f.text())
    if(!/^[a-zA-Z0-9_-]{24}$/.test(clave)||typeof paquete!=='string')throw Error()
    const r=await fetch('/api/sala?vista=activar',{method:'POST',headers:{'Content-Type':'application/json','X-Jorge':clave},body:paquete,cache:'no-store',signal:AbortSignal.timeout(20000)})
-   if(r.status===503)return entrar('Verifica que el proyecto tenga Vercel Blob privado conectado a Production y que se haya desplegado después de conectarlo.')
+   if(r.status===503)return entrar(motivo((await r.json()).causa),true)
    if(!r.ok)throw Error()
    await autorizar(clave)
   }catch{entrar('No se pudo abrir la sala. Revisa la conexión y usa el archivo privado original de esta edición.')}
@@ -113,6 +127,7 @@ function entrar(msg=''){
 async function abrir(){
  if(route==='/jorge'){
   document.title='Facilitación privada · Futuros Estratégicos'
+  if(new URLSearchParams(location.search).get('temporal')==='nueva')return crearRespaldo()
   let clave='';try{clave=sessionStorage.getItem('sala.privada')||''}catch{}
   if(!clave)return entrar()
   try{await autorizar(clave)}catch{entrar('Revisa la conexión y vuelve a entrar.')}
