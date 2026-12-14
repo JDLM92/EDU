@@ -130,6 +130,12 @@
 .ed .factor b{display:block;font:600 3.36em/1.25 var(--sans);letter-spacing:-.062em}
 .ed .factor:last-child{border-color:var(--sello)}
 .ed.laboratorio .datos{font-size:2.45em;margin-top:.5em}
+.ed.garantia .datos{margin-top:.4em}
+.ed.garantia .saldos{margin-top:2.5em;border-bottom:.13em solid var(--filete)}
+.ed.garantia .cabecera{display:flex;justify-content:space-between;gap:.5em;padding-bottom:.45em;color:var(--sub);font-size:2.1em;font-weight:700}
+.ed.garantia .balance{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:.25em 0;font-size:3.1em;color:var(--sub);border-top:.05em solid var(--filete)}
+.ed.garantia .balance b{color:var(--t)}
+.ed.garantia .balance b:last-child{text-align:right}
 .ed.resultado{--arte:37%}
 .ed .operacion,.ed .saldo,.ed .unidad{display:block}
 .ed .operacion,.ed .unidad{letter-spacing:-.04em;font:510 .83em/1.2 var(--sans)}
@@ -208,6 +214,10 @@
  .ed.citas .pareja,.ed.fuentes .pareja{grid-template-columns:1fr;gap:2.6em}
 }
 @container (max-width:475px){
+ .persona #laminaGrupo .ed.tasas .fecha-mes{font-size:max(14px,1em)}
+ .persona #laminaGrupo .ed.tasas .indicio,.persona #laminaGrupo .ed.garantia .datos{font-size:max(14px,2.75em)}
+ .persona #laminaGrupo .ed.garantia .cabecera{font-size:max(12px,2.1em)}
+ .persona #laminaGrupo .ed.garantia .balance{font-size:max(15px,3.1em)}
  .persona #laminaGrupo [data-uid="L2.12/1.1"] .ed .nota{font-size:max(15px,1em)}
  .persona #laminaGrupo [data-uid="L2.12/1.1"] :is(.secuencia-baja,.indicio),
  .persona #laminaGrupo [data-uid="L5.04/1.1"] .condiciones,
@@ -266,6 +276,15 @@
  .ed.sistema .flow>div{padding:.6em .25em}
  .ed.sistema .flow>span:last-of-type{padding-top:.8em}
  .ed.dictamen.escena .fila{font-size:2.6em}
+}
+@container (max-width:380px) and (max-aspect-ratio:1/1){
+ .persona #laminaGrupo .ed.sistema .cuerpo .flow{grid-template-columns:minmax(0,1fr) max(61px,21%) minmax(0,1fr)}
+ .persona #laminaGrupo .ed.sistema .flow>strong{font-size:max(12px,.83em)}
+ .persona #laminaGrupo .ed.sistema .flow small{font-size:max(12px,.51em)}
+}
+@container (max-width:330px) and (max-aspect-ratio:1/1){
+ .ed.garantia.escena{padding-bottom:21cqh}
+ .ed.garantia .estampa{height:17cqh}
 }
 
 /* Los ejemplos comparten su encuadre en las tres vistas. El grabado puede

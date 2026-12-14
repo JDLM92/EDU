@@ -15,7 +15,7 @@ function guionPrivado(clave,activo){
  panel.className='frame avisoGuion'
  app.before(panel)
  if(activo){
-  panel.innerHTML='<span id="guionActivo" role="status">Guion actualizado · Lunes en vivo · Revisión 2</span><button type="button" aria-label="Cerrar aviso">×</button>'
+  panel.innerHTML='<span id="guionActivo" role="status">Guion actualizado · Dos jornadas · Revisión 3</span><button type="button" aria-label="Cerrar aviso">×</button>'
   try{
    if(sessionStorage.getItem('sala.recienActualizada')){
     sessionStorage.removeItem('sala.recienActualizada')
@@ -27,7 +27,7 @@ function guionPrivado(clave,activo){
   panel.querySelector('button').onclick=()=>panel.remove()
   return
  }
- panel.innerHTML='<button type="button" class="outline">Actualizar guion privado</button><input hidden type="file" id="archivoGuion" accept=".json,application/json"><span role="status">Selecciona Jorge_Actualizar_Lunes_v2.json para sincronizar las tres vistas. Se conservarán el punto equivalente y los recuentos.</span>'
+ panel.innerHTML='<button type="button" class="outline">Actualizar guion privado</button><input hidden type="file" id="archivoGuion" accept=".json,application/json"><span role="status">Selecciona Jorge_Actualizar_Jornadas_v3.json para sincronizar las tres vistas. Se conservarán el punto equivalente y los recuentos.</span>'
  const boton=panel.querySelector('button'),campo=panel.querySelector('input'),aviso=panel.querySelector('span')
  boton.onclick=()=>campo.click()
  campo.onchange=async()=>{
@@ -46,7 +46,7 @@ function guionPrivado(clave,activo){
    try{sessionStorage.setItem('sala.privada',clave);sessionStorage.setItem('sala.recienActualizada','1')}catch{}
    location.reload()
   }catch(e){
-   aviso.textContent=e.name==='TimeoutError'||e instanceof TypeError?'Revisa la conexión y vuelve a intentarlo.':'Selecciona Jorge_Actualizar_Lunes_v2.json. Conserva tu archivo de acceso por separado.'
+   aviso.textContent=e.name==='TimeoutError'||e instanceof TypeError?'Revisa la conexión y vuelve a intentarlo.':'Selecciona Jorge_Actualizar_Jornadas_v3.json. Conserva tu archivo de acceso por separado.'
   }finally{boton.disabled=false}
  }
 }

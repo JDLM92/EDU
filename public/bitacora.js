@@ -40,9 +40,11 @@ const titulosF2={
  'F2.recepcion':'Recepción · La prueba que haría',
  'F2.matriz':'F2 · Contraste de los originales'
 }
-let lunesVivo=false
+let lunesVivo=false,rondas=[],rutas
 export function labels(rows){
  lunesVivo=rows[0]?.lunesVivo===true
+ rondas=['voto1','voto2'].map(tipo=>rows.find(s=>s.lunesVivo&&s.tipo===tipo))
+ rutas=rows.find(s=>s.lunesVivo&&s.escribe==='B1.camino'&&s.opciones)
  for(const s of rows){
   if(s.escribe&&keys.includes(s.escribe))book.titulos[s.escribe]=s.pregunta
   if(s.preguntaHotel)book.titulos['B1.decision']='La decisión que voy a investigar'
@@ -52,12 +54,15 @@ export function labels(rows){
 }
 function sinRespuesta(campo){
  if(campo==='L2.06/1.1-revision')return !book.elecciones[campo]?.trim()
+ if(lunesVivo&&campo==='F2.origen')return !(book.notas[campo]||book.elecciones['L6.01/1.1'])?.trim()
  if(lunesVivo&&(campo==='F1'||titulosF2[campo]))return !book.notas[campo]?.trim()
  return (campo==='B1.intuicion'||campo==='B1.decision'||lunesVivo&&keys.includes(campo))&&!book.campos[campo]?.trim()
 }
 export function status(campo){
  const err=saved==='Sin guardar'
  if(!err&&sinRespuesta(campo))return '<span class="save">Sin respuesta</span>'
+ const falta=!err&&lunesVivo&&campo==='B1.vesta'&&pendienteVesta(book.campos[campo])
+ if(falta)return '<span class="save">'+icon('NotebookPen',17)+' '+esc(saved)+' · '+esc(falta)+'</span>'
  return `<span class="save ${err?'error':''}">${icon(err?'CloudOff':'CheckCheck',17)} ${esc(saved||'Solo en este navegador')}</span>${err?btn('rescate','Rescatar texto','Download','outline small'):''}`
 }
 function warning(){
@@ -78,7 +83,8 @@ function repaint(){
  }
  const live=$('#estadoBitacora')
  const campo=panel.open?document.activeElement?.dataset.key:campoActual
- const message=saved==='Sin guardar'?'Sin guardar. '+warning():sinRespuesta(campo)?'Sin respuesta':saved
+ const falta=lunesVivo&&campo==='B1.vesta'&&pendienteVesta(book.campos[campo])
+ const message=saved==='Sin guardar'?'Sin guardar. '+warning():sinRespuesta(campo)?'Sin respuesta':falta?saved+'. '+falta:saved
  if(live&&live.textContent!==message)live.textContent=message
 }
 function failed(){
@@ -121,7 +127,7 @@ export function save(edit=true){
  }catch{failed()}
 }
 export function remember(s){
- campoActual=s.etiquetaPractica?s.uid+'-revision':s.escribe
+ campoActual=s.lunesVivo&&s.uid==='L6.01/1.1'?'F2.origen':s.etiquetaPractica?s.uid+'-revision':s.escribe
  if(book.ubicacion!==s.uid){book.ubicacion=s.uid;book.foco='';book.scroll=0}
  save(false)
 }
@@ -136,6 +142,18 @@ export function votos(text){
  return [text.slice(0,pos).replace(/\r?\n$/,''),text.slice(pos)]
 }
 function motivo(t){return t.replace(/^(Antes|Ahora) · [ABC] porque /,'')}
+// La plantilla se guarda al elegir una opción. Los espacios de la plantilla
+// no son motivos ni la condición que se necesita para volver al comité.
+export function pendienteVesta(text,ambas=!!rondas[1]){
+ const [antes,ahora]=votos(text)
+ if(!/^Antes · [ABC] porque /.test(antes))return 'Falta el primer voto'
+ if(!motivo(antes).trim())return 'Falta la primera razón'
+ if(!ambas&&!ahora)return ''
+ if(!ahora)return 'Falta el segundo voto'
+ const [razon,condicion]=motivo(ahora).split(/^Reabro si\b/im)
+ if(!razon.trim())return 'Falta la segunda razón'
+ return condicion?.trim()?'':'Falta completar «Reabro si…»'
+}
 export function marcarVoto(text,segunda,letra){
  const partes=votos(text),i=segunda?1:0
  partes[i]=(segunda?'Ahora':'Antes')+' · '+letra+' porque '+motivo(partes[i])
@@ -229,6 +247,22 @@ export function setupBook(update){
    parts[pos]=prefix+el.value
    book.campos[k]=parts.filter(Boolean).join('\n')
   }else book[note?'notas':'campos'][k]=el.value
+  if(!el.dataset.ronda&&lunesVivo&&k==='B1.vesta'){
+   // Al editar ambos votos desde Bitácora la letra escrita es la vigente.
+   const partes=votos(el.value)
+   rondas.forEach((s,i)=>{
+    if(!s)return
+    const letra=partes[i].match(/^(?:Antes|Ahora) · ([ABC]) porque /)?.[1]
+    const opcion=s.opciones?.find(op=>op.startsWith(letra+' · '))
+    if(opcion)book.elecciones[s.uid]=opcion
+    else delete book.elecciones[s.uid]
+   })
+  }
+  if(rutas&&k==='B1.camino'){
+   const opcion=rutas.opciones.find(op=>op===el.value.trim())
+   if(opcion)book.elecciones[rutas.uid]=opcion
+   else delete book.elecciones[rutas.uid]
+  }
   book.foco=k
   document.querySelectorAll('[data-key]').forEach(other=>{if(el!==other&&other.dataset.key===k)other.value=valor(other)})
   save()
@@ -268,7 +302,11 @@ export function setupBook(update){
      if(a==='verificar'){
       const same=sameContent(copy,book)
       const entries=['B1.intuicion','B1.decision','B1.vesta','B1.primera','B1.supuesto','B3.clase']
-      const items=entries.map(k=>'<details class="notebook-item"><summary>'+icon(copy.campos[k].trim()?'CheckCheck':'NotebookPen',16)+esc(book.titulos[k]||copy.titulos[k]||k)+icon('ChevronDown',16)+'</summary><p class="pre">'+esc(copy.campos[k]||'Sin respuesta en el archivo.')+'</p></details>').join('')
+      const items=entries.map(k=>{
+       const texto=copy.campos[k]
+       const falta=k==='B1.vesta'&&texto.trim()?pendienteVesta(texto,true):''
+       return '<details class="notebook-item"><summary>'+icon(texto.trim()&&!falta?'CheckCheck':'NotebookPen',16)+esc(book.titulos[k]||copy.titulos[k]||k)+(falta?' · '+esc(falta):'')+icon('ChevronDown',16)+'</summary><p class="pre">'+esc(texto||'Sin respuesta en el archivo.')+'</p></details>'
+      }).join('')
       modal('Comprobar mi copia','<p><b>'+esc(file.name)+'</b> se abrió correctamente. '+(same?'Su contenido coincide con tu bitácora.':'Su contenido es distinto del que tienes en este navegador.')+'</p><p>Esta vista es de solo lectura. Tu bitácora local sigue intacta.</p>'+items+'<div class="actions sticky">'+(same?'':btn('export','Exportar la versión actual','Download','primary'))+btn('cerrar','Volver a Sesión','CornerUpLeft','dark')+'</div>','wide')
       return
      }

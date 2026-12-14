@@ -151,11 +151,11 @@ export function componer(s,votos){
   return lam('cuenta',titulo+(b?pie(a):'')+(id==='L2.12'?parte('indicio',esc(b)):'')+p(parte('importe',esc(cuenta))+' '+parte('nota','minutos'+esc(resto.join(' minutos'))))+(e?parte('secuencia-baja',esc(e)):''))
  }
  if(uid==='L3.06/1.2'||uid==='M3.01/1.1'){
-  const raw=uid==='L3.06/1.2'?[b,c]:c.split(' · ')
+  const raw=uid==='L3.06/1.2'?[b,c].map(v=>v.replace(' · ',' ')):c.split(' · ')
   const mes=v=>v.replace(/\d+[.]\d+ *%/,'').trim()
   const valores=raw.map(v=>parseFloat(v.match(/[\d.]+\s*%/)[0]))
   return lam('tasas',titulo+pie(a)+(uid==='M3.01/1.1'?parte('indicio',esc(b)):'')+
-   bloque('comparacion',lista(raw,(v,i)=>'<span class="periodo" style="--largo:'+valores[i]*100/Math.max(...valores)+'%">'+parte('fecha-mes',esc(mes(v)))+' '+parte('tasa',esc(v.slice(mes(v).length).trim())+(uid==='M3.01/1.1'&&i===0?' ·':''))+'</span>')))
+   bloque('comparacion',lista(raw,(v,i)=>'<span class="periodo" style="--largo:'+valores[i]*100/Math.max(...valores)+'%">'+parte('fecha-mes',esc(mes(v)))+' '+parte('tasa',esc(v.slice(mes(v).length).trim()))+'</span>')))
  }
  if(id.startsWith('L5.')&&!arte){
   const texto=lineas.filter(v=>/^[AB] · /.test(v))
@@ -194,6 +194,12 @@ export function componer(s,votos){
  }
  if(id==='M4a.08'||id==='M4b.01')return lam('cotejo reglas',titulo+pie(a)+bloque('pareja',lista([b,c],v=>bloque('muestra',esc(v)))))
  if(/^M5\.0[3-6]$/.test(id)&&uid.endsWith('/1.2'))return resultado(t)
+ if(uid==='M5.06/1.3'&&c?.endsWith(' MXN por día')){
+  const [pares,unidad]=c.split(/ (?=MXN por día$)/)
+  const filas=pares.split(/\s+(?=\d+ → )/)
+  const cabecera=bloque('cabecera',parte('volumen','Desayunos')+parte('moneda','Saldo en '+esc(unidad)))
+  return lam('garantia',titulo+pie(a)+p(esc(b))+bloque('saldos',cabecera+lista(filas,v=>parte('balance',num(v)))))
+ }
  if(/^M5\.0[2-6]$/.test(id)&&d)return lam('laboratorio',titulo+pie(a)+bloque('factores',lista(b.split(' · '),(v,i)=>parte('factor',num(v)+(i<2?' '+parte('medio','·'):''))))+(c?p(esc(c)):''))
  if(id==='M7.05')return lam('estudio',titulo+p(esc(d))+alternativas(s.opciones),'cruce')
  if(uid==='M8.01/3.1')return lam('cotejo',titulo+pie(a)+bloque('pareja',lista([b,c],v=>bloque('muestra',num(v)))))

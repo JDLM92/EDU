@@ -13,9 +13,15 @@ export function casoInicial(s){
 }
 export function cambiarCaso(s){
  const actual=casoInicial(s),destino=actual===hotel?propia:hotel
- // Nunca interpretar la postura del autor. Conservar su pregunta al alternar.
+ // Los dos casos comparten los campos canónicos, pero cada borrador es independiente.
+ const origen=actual===hotel?'respuesta-hotel':'respuesta-propia'
+ const recuperar=destino===hotel?'respuesta-hotel':'respuesta-propia'
+ book.borradores[origen]=book.campos['B1.intuicion']
+ book.campos['B1.intuicion']=book.borradores[recuperar]||''
+ delete book.borradores[recuperar]
  if(actual===propia)book.borradores['mi-pregunta']=book.campos['B1.decision']
  book.variantes['L1.02']=destino
+ book.variantes.C06=destino
  book.campos['B1.decision']=destino===propia?(book.borradores['mi-pregunta']||''):s.preguntaHotel
  book.foco=destino===propia?'B1.decision':'B1.intuicion'
  save()
@@ -93,7 +99,10 @@ export function tareaLunes(s,{rows,choices,reading,query,refs,appendix}){
  else if(s.apartadoF2)contenido=nota(s)
  else if(s.camposJuntos)contenido=investigacion(s)
  else if(s.consulta)contenido=query(s)
- else if(s.opciones)contenido=choices(s)+'<div data-save>'+status()+'</div>'
+ else if(s.opciones){
+  const k=s.uid==='L6.01/1.1'?'F2.origen':s.escribe||''
+  contenido=choices(s)+'<div data-save="'+esc(k)+'">'+status(k)+'</div>'
+ }
  else if(s.escribe)contenido=inputField(s.escribe,false,'',s.inicioFrase,{oculta:true})
  else if(clase)contenido='<div class="actions">'+btn('export','Exportar copia editable','Download','primary')+btn('verificar','Comprobar mi copia','CheckCheck','outline')+'</div>'
  if(!q&&!clase){
