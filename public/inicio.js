@@ -20,7 +20,7 @@ function guionPrivado(clave,activo){
   return
  }
  if(activo){
-  panel.innerHTML='<span id="guionActivo" role="status">Guion actualizado · Lunes · Revisión 5</span><button type="button" aria-label="Cerrar aviso">×</button>'
+  panel.innerHTML='<span id="guionActivo" role="status">Guion actualizado · Martes · Revisión 7</span><button type="button" aria-label="Cerrar aviso">×</button>'
   try{
    if(sessionStorage.getItem('sala.recienActualizada')){
     sessionStorage.removeItem('sala.recienActualizada')
@@ -32,7 +32,7 @@ function guionPrivado(clave,activo){
   panel.querySelector('button').onclick=()=>panel.remove()
   return
  }
- panel.innerHTML='<button type="button" class="outline">Actualizar guion privado</button><input hidden type="file" id="archivoGuion" accept=".json,application/json"><span role="status">Para activar la revisión 5 elige Jorge_Actualizar_Jornadas_v5.json. Se conservan el paso y los recuentos.</span>'
+ panel.innerHTML='<button type="button" class="outline">Actualizar guion privado</button><input hidden type="file" id="archivoGuion" accept=".json,application/json"><span role="status">Para activar el martes V7 elige Jorge_Actualizar_Jornadas_v7.json. Se conservan el lunes y el paso actual.</span>'
  const boton=panel.querySelector('button'),campo=panel.querySelector('input'),aviso=panel.querySelector('span')
  boton.onclick=()=>campo.click()
  campo.onchange=async()=>{
@@ -51,7 +51,7 @@ function guionPrivado(clave,activo){
    try{sessionStorage.setItem('sala.privada',clave);sessionStorage.setItem('sala.recienActualizada','1')}catch{}
    location.reload()
   }catch(e){
-   aviso.textContent=e.name==='TimeoutError'||e instanceof TypeError?'Revisa la conexión y vuelve a intentarlo.':'Selecciona Jorge_Actualizar_Jornadas_v5.json. Conserva tu archivo de acceso por separado.'
+   aviso.textContent=e.name==='TimeoutError'||e instanceof TypeError?'Revisa la conexión y vuelve a intentarlo.':'Selecciona Jorge_Actualizar_Jornadas_v7.json. Conserva tu archivo de acceso por separado.'
   }finally{boton.disabled=false}
  }
 }

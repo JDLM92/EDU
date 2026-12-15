@@ -1,4 +1,5 @@
 import {componer,encuadrar} from './laminas.js'
+import {abrirFicha} from './ficha.js'
 import {accesoIA,abrirGuia} from './guia-ia.js'
 import {practica} from './practica.js'
 import {sondeo} from './sondeo.js'
@@ -155,6 +156,16 @@ function goto(s){
 const compartidas=new Set('L1.01/1.1 L1.05/1.1 L1.05/1.2 L2.02/1.3 L2.05/1.1 L2.08/1.1 L2.10/1.1 L2.10/1.2 L2.12/1.1 L3.01/1.1 L3.02/1.2 L3.03/1.1 L3.04/1.1 L3.05/1.1 L3.06/1.2 L3.09/1.1 L3.09/1.2 L4.02/1.1 L4.03/1.1 L4.04/1.1 L4.07/1.2 L5.02/2.2 L5.03/1.3 L5.04/1.2 L5.04/2.2 L6.06/1.1 L7.06/1.1 L9.02/1.1 L9.03/1.3 M1.02/1.2 M1.04/1.2 M1.05/1.1 M2.02/1.1 M2.02/1.2 M2.03/1.1 M4a.01/1.1 M4a.02/1.1 M4a.03/1.1 M4a.05/1.1 M4a.06/1.1 M5.02/1.1 M5.03/1.2 M5.04/1.2 M5.05/1.2 M5.06/1.2 M5.07/1.3 M6.04/1.1 M8.01/2.2 M8.01/4.1 M8.06/1.1 M8.07/1.1 M8.08/1.1 M8.09/1.1'.split(' '))
 const conFuente=new Set(['L2.10/1.2','L4.03/1.1'])
 const compartida=s=>s?.proyeccion&&(s.presentacion?s.presentacion!=='trabajar':compartidas.has(s.uid))
+// La ficha solo se ofrece una vez liberado el cierre de esta revisión.
+// Una copia recuperada del martes no debe adelantarla el lunes.
+const fichaDisponible=()=>rows().some(s=>s.fichaDecision)
+const botonFicha=()=>btn('miFicha','Ver mi ficha de decisión','NotepadText','dark')
+function accesoFicha(){
+ return `<section class="mi-ficha"><div><div class="eyebrow">Business Futures Brief</div>
+ <h3>Mi decisión y cuándo la revisaría</h3>
+ <p>Vista privada para leer o imprimir. La actividad de clase se queda en tu bitácora.</p></div>
+ ${botonFicha()}</section>`
+}
 function cotejoFinal(){
  return '<div class="compare">'+['B1.primera','B3.final'].map((f,j)=>'<div><h3>'+(j?'Martes':'Lunes')+'</h3><p class="pre" data-ref="'+f+'">'+esc(book.campos[f]||'Sin dictamen')+'</p></div>').join('')+'</div>'
 }
@@ -168,7 +179,7 @@ function complementos(s){
  if(s.presentacion){
   const ejercicio=s.presentacion==='practica'?practica(s):''
   const ayuda=s.id==='L2.05'?accesoIA():''
-  const cierre=s.uid==='M8.10/3.1'?cotejoFinal():''
+  const cierre=s.uid==='M8.10/3.1'?cotejoFinal()+(s.fichaDecision?accesoFicha():''):''
   const consulta=s.consulta?'<details class="extra opcional"><summary>'+icon('MessagesSquare',16)+esc(s.consulta)+' · Consulta opcional para después '+icon('ChevronDown',16)+'</summary>'+query(s)+'</details>':''
   const fuente=s.fuentes?.length||s.lunesVivo&&s.lectura?'<details class="extra"><summary>'+icon('BookOpen',16)+(s.fuentes?.length>1?'Fuentes y contexto ':s.fuentes?.length?'Fuente original ':'Lectura de apoyo ')+icon('ChevronDown',16)+'</summary>'+reading(s)+'</details>':''
   const archivo=s.uid==='L7.06/1.1'?btn('resources','Consultar F3','BookOpen','outline small'):''
@@ -224,6 +235,20 @@ function answers(k){
 function refs(s){
  const ks=s.recupera?.filter(k=>book.titulos[k]&&k!==field(s)&&!s.camposJuntos?.includes(k))||[]
  if(!ks.length)return ''
+ if(s.id==='M8.05'&&ks.includes('B2.ambos')){
+  const grupos=[
+   ['Decisión y evidencia del lunes',k=>k.startsWith('B1.')],
+   ['Sistema, señal y otra explicación',k=>['B2.bucle','B2.senal','B2.rival'].includes(k)],
+   ['Dos futuros y acción común',k=>k.startsWith('B2.futuro')||k==='B2.ambos'],
+   ['Prueba y seguimiento',k=>k==='B2.retroceso'||k==='B2.ensayo'],
+   ['Ensayos del asistente',k=>k.startsWith('B3.')]
+  ]
+  return '<div class="refs apoyo-defensa"><div class="eyebrow">Volver a lo escrito</div>'+grupos.map(([titulo,pertenece])=>{
+   const campos=ks.filter(pertenece)
+   if(!campos.length)return ''
+   return '<details><summary>'+esc(titulo)+icon('ChevronDown',16)+'</summary>'+campos.map(answers).join('')+'</details>'
+  }).join('')+'</div>'
+ }
  return `<div class="refs"><div class="eyebrow">Volver a lo escrito</div>${ks.map(answers).join('')}</div>`
 }
 function choices(s,picked=book.elecciones[s.uid]){
@@ -372,6 +397,7 @@ function consigna(s){
 
 function detail(s){
  if(sinCartela.has(s.uid)||s.consulta==='C01')return ''
+ if(s.fichaDecision||s.id==='M8.05'&&s.recupera?.includes('B2.ambos'))return ''
  if(s.tipo==='cambio')return ''
  if(s.id==='M8.03')return '<h3>Actividad de 20 minutos para tus estudiantes</h3><div class="timebar">'+s.detalle.split(' / ').map(t=>'<div><b>'+esc(t.split(' ')[0])+' min</b> '+esc(t.split(' ').slice(1).join(' '))+'</div>').join('')+'</div>'
  if(s.uid==='M2.02/1.2')return flow(s.detalle)+'<p>'+esc(s.proyeccion)+'</p>'
@@ -379,6 +405,12 @@ function detail(s){
  return t.length?`<div class="exhibit">${t.map(v=>paragraphs(v)).join('')}</div>`:''
 }
 function controls(s){
+ if(s.fichaDecision)return '<div class="actions">'+btn('export','Exportar copia editable','Download','primary')+'</div>'+accesoFicha()
+ if(s.uid==='M8.10/1.1'&&s.recupera?.includes('B2.ambos'))return ''
+ if(s.id==='M1.01'&&s.accesoCopia){
+  if(s.accesoCopia==='leido')return ''
+  return '<div class="actions">'+btn('verificar','Comprobar mi copia','CheckCheck','primary')+btn('export','Exportar copia editable','Download','outline')+btn('import','Recuperar copia','Upload','outline')+'</div>'
+ }
  if(s.id==='M7.07'||s.id==='L9.03'||s.id==='M8.10'||s.id==='M1.01'||s.tipo==='intervalo')return `<div class="actions">${btn('export','Exportar copia editable','Download','outline')}${btn('import','Recuperar copia','Upload','outline')}${s.id==='M8.10'?btn('print','Leer o imprimir','Printer','outline'):''}</div>`
  return ''
 }
@@ -464,6 +496,7 @@ function iconoCampo(k){
 function notebook(target){
  const groups=['Mi decisión','Ponerla a prueba','Defender y enseñar']
  modal('Mi bitácora',`<p>Tu trabajo es privado. Los campos se abren conforme avanza la sesión.</p><div class="actions">${btn('export','Exportar copia editable','Download','outline small')}${btn('import','Recuperar copia','Upload','outline small')}${btn('print','Leer o imprimir','Printer','outline small')}</div>
+ ${fichaDisponible()?accesoFicha():''}
  ${groups.map((g,i)=>{const ks=keys.filter(k=>k.startsWith('B'+(i+1))&&book.titulos[k]);return ks.length?`<h3 class="groupTitle">${g}</h3>${ks.map(k=>`<details class="notebook-item" ${target===k?'open':''}><summary>${iconoCampo(k)}${esc(book.titulos[k])}${icon('ChevronDown',17)}</summary>${inputField(k,false,k.replace('.',''))}</details>`).join('')}`:''}).join('')}
  ${!Object.keys(book.titulos).length?'<p>Tu primera anotación llegará después de elegir una postura sobre el correo.</p>':''}
  <div class="actions sticky">${btn('backfield','Volver a mi campo','CornerUpLeft','dark')}</div>`,'wide')
@@ -556,6 +589,11 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el||!room)return
  const a=el.dataset.act
+ if(a==='miFicha'&&fichaDisponible()){
+  if(!abrirFicha(book,rows().find(s=>s.preguntaHotel)?.preguntaHotel))
+   toast('Permite abrir una ventana para ver la ficha. Tus apuntes siguen en la bitácora.')
+  return
+ }
  if(a==='caso'&&step?.preguntaHotel){
   cambiarCaso(step)
   paint()
