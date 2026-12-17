@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#092f32">
+  <title>Encuesta de salida · Futuros Estratégicos para Negocios · UDEM</title>
+  <meta name="description" content="Ayúdanos a elegir los temas, casos y dinámicas del próximo taller para docentes de la Escuela de Negocios.">
+  <link rel="icon" href="/amanecer.svg" type="image/svg+xml">
+  <link rel="preload" href="/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/encuesta-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/encuesta.css">
+  <script type="module" src="/encuesta.js"></script>
+</head>
+<body>
+ <header>
+  <div class="cabecera">
+   <div class="marca"><img src="/amanecer.svg" width="31" height="31" alt=""><strong>UDEM</strong><span>Escuela de Negocios</span></div>
+   <p class="curso">Futuros Estratégicos para Negocios</p>
+   <h1>¿Qué te gustaría <em>explorar a fondo?</em></h1>
+   <p class="bajada">Piensa en una materia que impartes. Tus respuestas nos ayudarán a elegir los casos y el formato del próximo taller.</p>
+  </div>
+  <figure>
+   <div aria-hidden="true" class="sol"></div>
+   <div class="foto"></div>
+   <figcaption>Monterrey · <a href="https://commons.wikimedia.org/wiki/File:View_of_Monterrey_(2015).jpg" target="_blank" rel="noopener noreferrer">Rick González</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a> · Recorte</figcaption>
+  </figure>
+ </header>
+ <main>
+  <div id="cuestionario">
+   <div class="top"><strong>Encuesta de salida</strong><span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/></svg>2 min</span></div>
+   <p class="nota">Participar es voluntario. Son tres preguntas de opción única y dos abiertas opcionales. Evita incluir nombres o información confidencial.</p>
+   <noscript>Activa JavaScript y recarga la página para responder la encuesta.</noscript>
+   <p id="inicio" role="status">Cargando preguntas…</p>
+   <form id="encuesta" hidden method="post" autocomplete="off" novalidate>
+    <div id="preguntas"></div>
+    <label hidden>Deja este campo vacío <input name="web" type="text" tabindex="-1" autocomplete="off"></label>
+    <p class="privacidad">Las respuestas se guardan en privado para planear la siguiente edición. La encuesta no solicita tu nombre ni tu correo.</p>
+    <p id="aviso" role="alert"></p>
+    <div class="acciones"><span id="progreso" role="status"></span>
+     <button type="submit"><span>Enviar respuestas</span><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg></button>
+    </div>
+   </form>
+  </div>
+  <section id="gracias" hidden tabindex="-1">
+   <svg width="66" height="66" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#FFC234"/><path d="M17 32l10 10 20-21" fill="none" stroke="#092f32" stroke-width="4" /></svg>
+   <p class="confirmado">Respuestas guardadas</p>
+   <h2>Gracias por compartir tu experiencia.</h2>
+   <p>Tus ideas nos ayudarán a preparar la próxima sesión para docentes de la Escuela de Negocios. Ya puedes cerrar esta página.</p>
+  </section>
+  <footer><span>Jorge De la Mora</span><span>Diciembre 2026</span></footer>
+ </main>
+</body>
+</html>

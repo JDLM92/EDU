@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#092f32">
+  <title>Resultados de la encuesta · Futuros Estratégicos para Negocios</title>
+  <script src="/resultados.js"></script>
+  <link rel="icon" href="/amanecer.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/resultados.css">
+</head>
+<body>
+  <header>
+    <div class="ancho">
+      <div class="cabecera">
+        <div class="marca"><img src="/amanecer.svg" alt="" width="32" height="32"><strong>UDEM</strong><span>Escuela de Negocios</span></div>
+        <button id="salir" hidden>Cerrar sesión</button>
+      </div>
+      <div class="titulo">
+        <p class="etiqueta">Futuros Estratégicos para Negocios</p>
+        <h1>Resultados de la encuesta</h1>
+      </div>
+    </div>
+  </header>
+  <main class="ancho">
+    <noscript>Activa JavaScript para consultar los resultados.</noscript>
+    <div id="estado" role="status" aria-live="polite" aria-atomic="true"></div>
+    <form id="acceso" autocomplete="off" method="post" hidden>
+      <h2>Acceso privado</h2>
+      <p>Usa tu clave de resultados para consultar las respuestas o descargarlas en CSV para Excel.</p>
+      <label for="clave">Clave de resultados</label>
+      <div class="campo">
+        <input id="clave" type="password" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" required>
+        <button type="button" id="mostrar" aria-controls="clave">Mostrar</button>
+      </div>
+      <button class="principal" id="entrar">Ver resultados <span aria-hidden="true">→</span></button>
+    </form>
+    <div id="panel" hidden>
+      <div class="barra">
+        <div><h2 id="total" tabindex="-1"></h2><p id="hora"></p></div>
+        <div class="acciones">
+          <button id="actualizar">Actualizar</button>
+          <button class="principal" id="csv">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3"/></svg>
+            Descargar CSV
+          </button>
+        </div>
+      </div>
+      <section id="vacio" hidden>
+        <h2>Esperando la primera respuesta</h2>
+        <p>Cuando alguien termine la encuesta, pulsa Actualizar para consultar los resultados y descargar el archivo.</p>
+      </section>
+      <div id="contenido" hidden>
+        <nav aria-label="Resultados">
+          <button id="resumen" aria-pressed="true" aria-controls="graficas">Resumen</button>
+          <button id="abiertas" aria-pressed="false" aria-controls="comentarios">Respuestas abiertas</button>
+        </nav>
+        <div id="graficas"></div>
+        <div id="comentarios" hidden></div>
+        <p class="ayuda">El CSV incluye las cinco respuestas de cada envío y la fecha en hora de Monterrey. Puedes abrirlo con Excel o Google Sheets.</p>
+      </div>
+    </div>
+  </main>
+  <footer class="ancho"><span>Jorge De la Mora</span><span>Docentes UDEM · Diciembre 2026</span></footer>
+</body>
+</html>

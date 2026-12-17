@@ -9,6 +9,12 @@
   "functions": {
     "api/sala.js": {
       "maxDuration": 25
+    },
+    "api/encuesta.js": {
+      "maxDuration": 30
+    },
+    "api/resultados.js": {
+      "maxDuration": 30
     }
   },
   "rewrites": [
@@ -19,6 +25,14 @@
     {
       "source": "/proyeccion",
       "destination": "/index.html"
+    },
+    {
+      "source": "/encuesta",
+      "destination": "/encuesta.html"
+    },
+    {
+      "source": "/resultados",
+      "destination": "/resultados.html"
     }
   ],
   "headers": [
@@ -51,5 +65,6 @@
         }
       ]
     }
-  ]
+  ],
+  "buildCommand": "node pruebas/encuesta.mjs --probar-blob"
 }
