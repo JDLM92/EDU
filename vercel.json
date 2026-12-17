@@ -66,5 +66,5 @@
       ]
     }
   ],
-  "buildCommand": "node pruebas/encuesta.mjs --probar-blob"
+  "buildCommand": "node pruebas/encuesta.mjs"
 }

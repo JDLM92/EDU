@@ -45,3 +45,26 @@ async function probar() {
 if (process.env.VERCEL_GIT_COMMIT_MESSAGE?.includes('[verificar-encuesta]') || process.argv.includes('--probar-blob')) {
   await probar()
 }
+
+// Prueba de humo, solo en lanzamientos que la soliciten. Verifica el dominio
+// compartido con los docentes antes de relevar el despliegue anterior.
+async function verificarEnlace() {
+  const origen='https://udem-ia.vercel.app'
+  const archivos=['encuesta','resultados','encuesta.js','resultados.js','encuesta-datos.js','encuesta.css','resultados.css','encuesta-monterrey.jpg','encuesta-serif.woff2']
+  for(const archivo of archivos) {
+    const pagina=await fetch(origen+'/'+archivo,{redirect:'error',signal:AbortSignal.timeout(12000)})
+    assert.equal(pagina.status,200,archivo)
+    if(archivo==='encuesta') assert.ok((await pagina.text()).includes('id="cuestionario"'))
+    else if(archivo==='resultados') assert.ok((await pagina.text()).includes('id="acceso"'))
+    else assert.ok((await pagina.arrayBuffer()).byteLength>150)
+  }
+  for(const [nombre,codigo] of [['resultados',401],['encuesta',400]]){
+    const r=await fetch(origen+'/api/'+nombre,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',redirect:'error',signal:AbortSignal.timeout(12000)})
+    assert.equal(r.status,codigo,nombre)
+    assert.ok((await r.json()).error)
+  }
+  console.log('Enlaces y controles de acceso verificados.')
+}
+if(process.argv.includes('--enlace') || process.env.VERCEL_GIT_COMMIT_MESSAGE?.includes('[verificar-enlace]')) {
+  await verificarEnlace()
+}
